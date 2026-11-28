@@ -15,8 +15,23 @@ const Common = {
   rewrites: z.array(z.object({ original: z.string().max(600), improved: z.string().max(600) })).max(3).default([]),
   audience_questions: z.array(z.string().max(300)).max(3).default([]),
 };
-export const SpeechScoringSchema = z.object({ ...Common, criteria: z.object({ content: Criterion, structure: Criterion, relevance: Criterion }) });
-export const ScriptScoringSchema = z.object({ ...Common, criteria: z.object({ content: Criterion, structure: Criterion, relevance: Criterion, opening: Criterion, closing: Criterion }) });
+/**
+ * v2: phản hồi theo từng khoảnh khắc. `seg` là số thứ tự câu trong bản chép lời đã đánh số gửi cho AI;
+ * mốc thời gian lấy từ câu đó (không tin số giây do AI tự đưa).
+ */
+const Moment = z.object({
+  seg: z.number().int().min(0),
+  type: z.enum(['pace', 'filler', 'pause', 'clarity', 'wording', 'emphasis', 'structure', 'content']),
+  quote: z.string().max(300).nullable().optional(),
+  what: z.string().min(1).max(300), why: z.string().max(300), redo: z.string().max(400), drill: z.string().max(300).nullable().optional(),
+});
+const Unclear = z.object({ seg: z.number().int().min(0), heard: z.string().min(1).max(80), likely: z.string().min(1).max(80) });
+const Priority = z.object({ title: z.string().min(1).max(140), why: z.string().max(400), drill: z.string().max(400) });
+export const SpeechScoringSchema = z.object({
+  ...Common, criteria: z.object({ content: Criterion, structure: Criterion, relevance: Criterion }),
+  moments: z.array(Moment).max(6).default([]), unclear_words: z.array(Unclear).max(6).default([]), priority: Priority.nullable().optional(),
+});
+export const ScriptScoringSchema = z.object({ ...Common, priority: Priority.nullable().optional(), criteria: z.object({ content: Criterion, structure: Criterion, relevance: Criterion, opening: Criterion, closing: Criterion }) });
 export type SpeechScoring = z.infer<typeof SpeechScoringSchema>;
 export type ScriptScoring = z.infer<typeof ScriptScoringSchema>;
 
@@ -47,4 +62,20 @@ export function groundIssues<T extends { issues: z.infer<typeof Issue>[]; rewrit
   });
   const rewrites = out.rewrites.filter((r) => hay.includes(squash(r.original).slice(0, 60)));
   return { ...out, issues, rewrites };
+}
+
+/**
+ * v2: gắn khoảnh khắc và từ nghe chưa rõ vào đúng câu. Câu không tồn tại → bỏ; trích dẫn không nằm trong câu → bỏ trích dẫn;
+ * từ "nghe được" không có trong câu → bỏ (AI tự bịa).
+ */
+export type GroundedMoment = z.infer<typeof Moment> & { start_sec: number; end_sec: number };
+export type GroundedUnclear = z.infer<typeof Unclear> & { start_sec: number };
+export function groundMoments<T extends { moments: z.infer<typeof Moment>[]; unclear_words: z.infer<typeof Unclear>[] }>(out: T, segments: Segment[]): Omit<T, 'moments' | 'unclear_words'> & { moments: GroundedMoment[]; unclear_words: GroundedUnclear[] } {
+  const moments = out.moments.filter((m) => segments[m.seg]).map((m) => {
+    const seg = segments[m.seg]!, q = m.quote ? squash(m.quote) : '';
+    return { ...m, quote: q && squash(seg.text).includes(q) ? m.quote! : null, start_sec: seg.start, end_sec: seg.end };
+  }).sort((a, b) => a.start_sec - b.start_sec);
+  const unclear_words = out.unclear_words.filter((u) => segments[u.seg] && squash(segments[u.seg]!.text).includes(squash(u.heard)) && squash(u.heard) !== squash(u.likely))
+    .map((u) => ({ ...u, start_sec: segments[u.seg]!.start }));
+  return { ...out, moments, unclear_words };
 }

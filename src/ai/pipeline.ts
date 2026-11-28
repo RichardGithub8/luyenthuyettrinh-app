@@ -6,11 +6,11 @@ import { PLANS } from '@/config/plans';
 import { sttCost, llmCost } from '@/config/ai-pricing';
 import { PipelineError, type Goal, type Lang, type Persona } from '@/ai/core/types';
 import { STT_PROMPT } from '@/ai/core/lexicon';
-import { speechMetrics, scriptStats } from '@/ai/core/metrics';
+import { speechMetrics, scriptStats, segmentFacts } from '@/ai/core/metrics';
 import { BodyMetricsSchema, type BodyMetrics } from '@/ai/core/body';
 import { GOAL_TARGET_MIN } from '@/ai/core/rubric';
-import { SpeechScoringSchema, ScriptScoringSchema, groundIssues } from '@/ai/core/schema';
-import { buildSpeechMessages, buildScriptMessages, PROMPT_VERSION } from '@/ai/core/prompts/scoring.v1';
+import { SpeechScoringSchema, ScriptScoringSchema, groundIssues, groundMoments } from '@/ai/core/schema';
+import { buildSpeechMessages, buildScriptMessages, PROMPT_VERSION } from '@/ai/core/prompts/scoring.v2';
 import { buildSpeechReport, buildScriptReport } from '@/ai/core/report';
 import { mockSpeechScoring, mockScriptScoring } from '@/ai/core/mock';
 import { sttProvider } from '@/ai/providers/stt';
@@ -108,9 +108,9 @@ export async function runAnalysis(sessionId: string, opts: { runId?: string; att
     await setStatus(db, s.id, 'scoring');
     const scored = llm.name === 'mock'
       ? { data: mockSpeechScoring({ transcript, title: s.title, uiLang, persona }), usage, model: llm.model }
-      : await scoreWithRepair(llm, buildSpeechMessages({ goalName: GOAL_NAME[goal], persona, title: s.title, lessonTask, uiLang, speechLang: lang, segments: transcript.segments, metrics, body }), SpeechScoringSchema);
+      : await scoreWithRepair(llm, buildSpeechMessages({ goalName: GOAL_NAME[goal], persona, title: s.title, lessonTask, uiLang, speechLang: lang, segments: transcript.segments, metrics, facts: segmentFacts(transcript, metrics), body }), SpeechScoringSchema);
     usage = scored.usage; llmModel = scored.model;
-    report = buildSpeechReport({ goal, uiLang, transcript, metrics, body, llm: groundIssues(scored.data, transcript.text, transcript.segments) });
+    report = buildSpeechReport({ goal, uiLang, transcript, metrics, body, llm: groundMoments(groundIssues(scored.data, transcript.text, transcript.segments), transcript.segments) });
   }
 
   // 5. Lưu kết quả, hoàn tất buổi luyện, cập nhật tiến độ bài học, xóa tệp tạm.

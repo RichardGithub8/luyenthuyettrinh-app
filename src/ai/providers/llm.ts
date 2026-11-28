@@ -2,7 +2,7 @@ import 'server-only';
 import { serverEnv } from '@/lib/env';
 import { logger } from '@/lib/logger';
 import { PipelineError } from '@/ai/core/types';
-import type { ChatMessage } from '@/ai/core/prompts/scoring.v1';
+import type { ChatMessage } from '@/ai/core/prompts/scoring.v2';
 
 export interface LlmReply { content: string; model: string; inputTokens: number; cachedInputTokens: number; outputTokens: number }
 export interface LlmProvider { readonly name: 'deepseek' | 'mock'; readonly model: string; complete(messages: ChatMessage[]): Promise<LlmReply> }
@@ -16,7 +16,7 @@ class DeepSeekLlm implements LlmProvider {
     try {
       res = await fetch(`${this.baseUrl.replace(/\/+$/, '')}/chat/completions`, {
         method: 'POST', headers: { Authorization: `Bearer ${this.key}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ model: this.model, messages, response_format: { type: 'json_object' }, temperature: 0.3, max_tokens: 2500 }),
+        body: JSON.stringify({ model: this.model, messages, response_format: { type: 'json_object' }, temperature: 0.3, max_tokens: 6000 }),
         signal: AbortSignal.timeout(120_000),
       });
     } catch (e) { throw new PipelineError('SCORING_FAILED', true, `network/timeout: ${String(e)}`); }

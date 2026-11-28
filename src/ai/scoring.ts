@@ -2,7 +2,7 @@ import 'server-only';
 import type { z } from 'zod';
 import { PipelineError } from '@/ai/core/types';
 import { parseLlmJson } from '@/ai/core/schema';
-import { repairMessage, type ChatMessage } from '@/ai/core/prompts/scoring.v1';
+import { repairMessage, type ChatMessage } from '@/ai/core/prompts/scoring.v2';
 import type { LlmProvider } from '@/ai/providers/llm';
 
 /**
