@@ -22,7 +22,8 @@ Không đọc được JSON thì 0 điểm.
 ## Chạy
 
 ```bash
-export DEEPSEEK_API_KEY=...            # không ghi ra đĩa
+export DEEPSEEK_API_KEY=...            # không ghi ra đĩa (huấn luyện viên = mô hình của sản phẩm)
+export ANTHROPIC_API_KEY=...           # có khóa này → giám khảo mặc định là Claude Opus 5.5
 npm run train:body -- eval --split all           # chấm cấu hình hiện tại (thêm --bare để chấm prompt v0)
 npm run train:body -- shots --write              # sinh + kiểm định ví dụ mẫu (giữ nếu giám khảo ≥ 8,5 và 0 lỗi luật)
 npm run train:body -- tune --iters 4 --target 8.7 --write   # vòng tự cải thiện, chỉ giữ ứng viên tốt hơn > 0,1
@@ -30,6 +31,17 @@ npm run typecheck:trainer
 ```
 
 Đổi mô hình: `TRAINER_COACH_MODEL`, `TRAINER_JUDGE_MODEL`, `TRAINER_BASE_URL` (API tương thích OpenAI).
+
+### Giám khảo Claude
+
+Khi có `ANTHROPIC_API_KEY`, giám khảo, kỹ sư prompt và tác giả ví dụ mẫu chạy trên `claude-opus-5-5` (khác họ với
+DeepSeek, nên bớt thiên vị cùng mô hình). Huấn luyện viên vẫn là DeepSeek để chấm đúng mô hình sản phẩm dùng.
+- Ép dùng DeepSeek: `TRAINER_JUDGE_MODEL=deepseek-chat`. Mô hình Claude khác: `TRAINER_JUDGE_MODEL=claude-sonnet-5-5`.
+- Độ suy nghĩ: `TRAINER_JUDGE_EFFORT` (mặc định `high`; `medium` rẻ hơn, `xhigh` kỹ hơn).
+- Claude không nhận `temperature`; độ ổn định đến từ suy nghĩ thích ứng. Chạy `eval` hai lần để ước lượng nhiễu.
+- Nếu Claude từ chối, máy chủ tự chuyển sang mô hình dự phòng; số lần chuyển được in cuối báo cáo.
+- Điểm từ giám khảo Claude **không so sánh trực tiếp** với điểm DeepSeek ở bảng dưới: chấm lại mốc bằng
+  `eval --split all` và `eval --split all --bare` trước khi tune.
 Báo cáo: `trainer/body/reports/` (không đưa vào git). Một lần `tune` 1–4 vòng tốn khoảng 40–90 lượt gọi DeepSeek (vài cent).
 
 ## Kết quả lần chạy đầu (2026-11-28, DeepSeek làm cả huấn luyện viên lẫn giám khảo)
@@ -50,7 +62,7 @@ không đo được.
 khoảng ±0,2). Phần cải thiện thật đến từ luật cứng và thang chấm, không phải từ việc viết lại system prompt. Giám khảo
 cùng họ mô hình với huấn luyện viên nên có xu hướng chấm quanh 8,5–9 (thiên vị cùng mô hình, chạm trần).
 Để tiến tới chất lượng TEDx thật:
-1. Dùng giám khảo khác họ và mạnh hơn (ví dụ Claude) qua `TRAINER_JUDGE_MODEL`/`TRAINER_BASE_URL`.
+1. ~~Dùng giám khảo khác họ và mạnh hơn~~: đã có giám khảo Claude (xem trên).
 2. Nhờ một huấn luyện viên thật chấm 15–20 nhận xét làm mốc hiệu chỉnh giám khảo.
 3. Thay hồ sơ tổng hợp bằng số đo từ video thật (sau khi có người dùng quay video).
 4. Bộ đo v2 trên trình duyệt (gù vai, khoanh tay, chạm mặt, độ biến đổi biểu cảm): thang chấm đã khai báo sẵn
