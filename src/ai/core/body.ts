@@ -13,6 +13,10 @@ export const BodyMetricsSchema = z.object({
   avgShoulderTiltDeg: z.number().min(0).max(90),
   smileRatio: z.number().min(0).max(1),
   timeline: z.array(z.object({ t: z.number().min(0), eye: z.union([z.literal(0), z.literal(1)]), gesture: z.union([z.literal(0), z.literal(1)]) })).max(600).optional(),
+  // Bổ sung (trình duyệt mới): tỉ lệ thời gian thấy mặt trong khung hình, tỉ lệ nhìn xuống, các quãng rời mắt ≥ 3 giây.
+  faceVisibleRatio: z.number().min(0).max(1).optional(),
+  lookDownRatio: z.number().min(0).max(1).optional(),
+  awayIntervals: z.array(z.object({ from: z.number().min(0), to: z.number().min(0), kind: z.enum(['down', 'side', 'off']) })).max(40).optional(),
 });
 export type BodyMetrics = z.infer<typeof BodyMetricsSchema>;
 
@@ -28,5 +32,21 @@ export function bodyScores(b: BodyMetrics) {
   if (b.gestureRatePerMin < 3) notes.push({ code: 'gesture_low', data: { perMin: b.gestureRatePerMin } });
   if (b.postureShiftsPerMin > 4) notes.push({ code: 'posture_sway', data: { perMin: b.postureShiftsPerMin } });
   if (b.smileRatio < 0.05) notes.push({ code: 'expression_flat', data: {} });
+  if (b.faceVisibleRatio != null && b.faceVisibleRatio < 0.7) notes.push({ code: 'face_missing', data: { ratio: Math.round(b.faceVisibleRatio * 100) } });
+  if (b.lookDownRatio != null && b.lookDownRatio > 0.3) notes.push({ code: 'look_down', data: { ratio: Math.round(b.lookDownRatio * 100) } });
   return { eye, gesture, posture, expression, overall, notes };
+}
+
+/**
+ * Ánh mắt trong từng câu: tỉ lệ mẫu (1 giây/mẫu) nhìn vào camera trong khoảng thời gian của câu, và kiểu rời mắt chủ yếu.
+ * Câu không có mẫu nào → null.
+ */
+export function segmentBody(b: BodyMetrics | null, segments: { start: number; end: number }[]) {
+  if (!b?.timeline?.length) return segments.map(() => null);
+  return segments.map((s) => {
+    const pts = b.timeline!.filter((p) => p.t >= s.start - 0.5 && p.t <= s.end + 0.5);
+    if (!pts.length) return null;
+    const away = (b.awayIntervals ?? []).find((a) => a.from < s.end && a.to > s.start);
+    return { eye: Math.round(pts.filter((p) => p.eye).length / pts.length * 100) / 100, gesture: pts.some((p) => p.gesture), away: away?.kind ?? null };
+  });
 }
