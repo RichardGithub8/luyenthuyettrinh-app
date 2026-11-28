@@ -115,3 +115,20 @@ test('v2: số liệu từng câu và gắn khoảnh khắc vào đúng câu', a
   assert.deepEqual(out.moments.map((m) => [m.seg, m.start_sec, m.quote]), [[0, 0, null], [1, 6, 'chúng ta cần']]);
   assert.deepEqual(out.unclear_words.map((u) => u.likely), ['rủi ro']);
 });
+
+test('ngôn ngữ cơ thể: ánh mắt từng câu được gắn vào prompt', async () => {
+  const { segmentBody, bodyScores, BodyMetricsSchema: S } = await import('../src/ai/core/body.ts');
+  const timeline = Array.from({ length: 20 }, (_, t) => ({ t, eye: (t >= 10 && t < 16 ? 0 : 1) as 0 | 1, gesture: 0 as 0 | 1 }));
+  const b = S.parse({ version: 1, durationSec: 20, samples: 100, eyeContactRatio: 0.7, handsVisibleRatio: 0.5, gestureRatePerMin: 2, postureShiftsPerMin: 1, avgShoulderTiltDeg: 2, smileRatio: 0.2,
+    timeline, faceVisibleRatio: 0.95, lookDownRatio: 0.35, awayIntervals: [{ from: 10, to: 16, kind: 'down' }], extraUnknown: 1 });
+  const segs = [{ start: 0, end: 8, text: 'Mở bài' }, { start: 10, end: 15, text: 'Ý chính quan trọng nhất' }];
+  const sb = segmentBody(b, segs);
+  assert.equal(sb[0]!.eye, 1);
+  assert.equal(sb[1]!.away, 'down');
+  assert.ok(sb[1]!.eye < 0.5);
+  assert.ok(bodyScores(b).notes.some((n) => n.code === 'look_down'));
+  const tr: Transcript = { text: 'Mở bài Ý chính quan trọng nhất', durationSec: 20, language: 'vi', segments: segs, words: [] };
+  const msgs = buildSpeechMessages({ goalName: 'p', persona, title: 't', uiLang: 'vi', speechLang: 'vi', segments: segs, metrics: speechMetrics(tr, 'vi'), body: b });
+  assert.match(msgs[1]!.content, /\[#1 \| 00:10[^\]]*looked away from the audience for \d+% of this sentence \(looking down\)\] Ý chính/);
+  assert.match(msgs[0]!.content, /"body" moments/);
+});

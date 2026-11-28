@@ -21,7 +21,7 @@ const Common = {
  */
 const Moment = z.object({
   seg: z.number().int().min(0),
-  type: z.enum(['pace', 'filler', 'pause', 'clarity', 'wording', 'emphasis', 'structure', 'content']),
+  type: z.enum(['pace', 'filler', 'pause', 'clarity', 'wording', 'emphasis', 'structure', 'content', 'body']),
   quote: z.string().max(300).nullable().optional(),
   what: z.string().min(1).max(300), why: z.string().max(300), redo: z.string().max(400), drill: z.string().max(300).nullable().optional(),
 });

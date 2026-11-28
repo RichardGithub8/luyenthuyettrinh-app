@@ -8,7 +8,7 @@
  */
 import type { Persona } from '../types.ts';
 import type { SegmentFact, SpeechMetrics } from '../metrics.ts';
-import type { BodyMetrics } from '../body.ts';
+import { segmentBody, type BodyMetrics } from '../body.ts';
 
 export const PROMPT_VERSION = 'scoring-v2';
 export interface ChatMessage { role: 'system' | 'user' | 'assistant'; content: string }
@@ -43,23 +43,32 @@ export interface SpeechPromptInput {
  * Tốc độ trong một câu luôn cao hơn trung bình cả bài (không tính khoảng nghỉ giữa câu), nên chỉ so với trung vị
  * các câu của chính người nói, và chỉ ghi khi lệch rõ (≥ 15%).
  */
-function factLine(s: { start: number; text: string }, k: number, f: SegmentFact | undefined, median: number | null) {
+type SegBody = ReturnType<typeof segmentBody>[number];
+const AWAY = { down: 'looking down', side: 'looking to the side', off: 'face out of frame' } as const;
+function factLine(s: { start: number; text: string }, k: number, f: SegmentFact | undefined, median: number | null, b: SegBody = null) {
   const tags = [`#${k}`, fmt(s.start)];
   if (f?.rate != null && median) { const d = Math.round((f.rate / median - 1) * 100); if (Math.abs(d) >= 15) tags.push(`${d > 0 ? '+' : ''}${d}% ${d > 0 ? 'faster' : 'slower'} than own median`); }
   if (f && f.pauseBefore >= 1) tags.push(`pause before ${f.pauseBefore}s`);
   if (f?.fillers.length) tags.push(`fillers: ${f.fillers.join(', ')}`);
+  if (b && b.eye < 0.5) tags.push(`looked away from the audience for ${Math.round((1 - b.eye) * 100)}% of this sentence${b.away ? ` (${AWAY[b.away]})` : ''}`);
   return `[${tags.join(' | ')}] ${s.text}`;
 }
 export function buildSpeechMessages(i: SpeechPromptInput): ChatMessage[] {
   const rates = (i.facts ?? []).map((f) => f.rate).filter((r): r is number => r != null).sort((a, b) => a - b);
   const median = rates.length >= 3 ? rates[Math.floor(rates.length / 2)]! : null;
-  let transcript = i.segments.map((s, k) => factLine(s, k, i.facts?.[k], median)).join('\n');
+  const sb = segmentBody(i.body, i.segments.map((s, k) => ({ start: s.start, end: i.facts?.[k]?.end ?? s.start + 3 })));
+  let transcript = i.segments.map((s, k) => factLine(s, k, i.facts?.[k], median, sb[k])).join('\n');
   const truncated = transcript.length > MAX_CHARS;
   if (truncated) transcript = transcript.slice(0, MAX_CHARS);
   const delivery = {
     duration: fmt(i.metrics.durationSec), words_per_minute_avg: i.metrics.wpmAvg, comfortable_pace_range: i.metrics.paceRange, words_per_minute_by_minute: i.metrics.wpmPerMinute,
     filler_words: i.metrics.fillerCount, fillers_per_minute: i.metrics.fillerPerMin, long_pauses: i.metrics.longPauses.length, repeated_words: i.metrics.repetitions,
-    body_language: i.body ? { eye_contact_ratio: i.body.eyeContactRatio, gestures_per_minute: i.body.gestureRatePerMin, posture_shifts_per_minute: i.body.postureShiftsPerMin } : 'audio only',
+    body_language: i.body ? {
+      eye_contact_ratio: i.body.eyeContactRatio, look_down_ratio: i.body.lookDownRatio ?? null, face_in_frame_ratio: i.body.faceVisibleRatio ?? null,
+      gestures_per_minute: i.body.gestureRatePerMin, hands_visible_ratio: i.body.handsVisibleRatio, posture_shifts_per_minute: i.body.postureShiftsPerMin,
+      shoulder_tilt_deg: i.body.avgShoulderTiltDeg, smile_ratio: i.body.smileRatio,
+      look_away_moments: (i.body.awayIntervals ?? []).slice(0, 12).map((a) => `${fmt(a.from)}-${fmt(a.to)} ${AWAY[a.kind]}`),
+    } : 'audio only',
   };
   return [
     { role: 'system', content: `You are ${i.persona.name}, ${i.persona.role}, an expert speaking coach reviewing a ${i.goalName} talk. You focus on ${i.persona.focus}.
@@ -67,7 +76,7 @@ Score ONLY these criteria: content (accuracy, evidence, concrete examples), stru
 Delivery (pace, filler words, pauses, body language) is measured by software and given to you as facts. Use those facts in your feedback, but do not score them.
 The transcript is numbered by sentence (#0, #1, ...). A line is tagged when that sentence was clearly faster or slower than the speaker's own median, had a long pause before it, or contained filler words. Untagged sentences had normal pace. The comfortable range for the WHOLE-TALK average (words_per_minute_avg${i.speechLang === 'vi' ? '; in Vietnamese each syllable counts as one word' : ''}) is ${i.metrics.paceRange[0]}-${i.metrics.paceRange[1]}/min: do NOT call an average inside this range fast or slow.
 "moments" (3-6, in time order, most useful first if you must drop some): the specific places a coach would stop the recording. Each refers to one sentence number in "seg". Cover delivery (a sentence clearly faster or slower than the speaker's own average or the comfortable range, fillers, a hesitation, a key point said without emphasis or a pause) AND wording/content moments (a vague claim, a missing transition, a weak opening or closing line). For each: "what" happened (cite the measured number when relevant), "why" it hurts THIS audience, "redo": exactly how to say it again (for wording, write the improved line in ${LANG_NAME[i.speechLang]}; for delivery, mark where to pause with "/" and which words to stress), and an optional short "drill". Keep every field to 1-2 short sentences.
-"unclear_words": the transcript comes from automatic speech recognition. Where a word makes no sense in context and is probably a mis-recognition (e.g. a wrong tone or initial consonant), list it: "heard" exactly as it appears in that sentence, "likely" the word the speaker most probably meant. These often mean the word was not pronounced clearly, but can also be noise, so never treat them as content mistakes and do not criticise them elsewhere.
+${i.body ? `Body language was measured on video by software (head pose, gaze, hands, shoulders; healthy ranges: eye contact above 60%, 4-15 gestures per minute, few posture shifts). A sentence tagged "looked away" is where the speaker lost eye contact for most of that sentence. Include 1-2 "body" moments when it matters, e.g. looking down at notes during a key sentence or no gestures while listing points; in "redo", say exactly what to do with eyes, hands or posture on that sentence. Never invent body language that was not measured.\n` : ''}"unclear_words": the transcript comes from automatic speech recognition. Where a word makes no sense in context and is probably a mis-recognition (e.g. a wrong tone or initial consonant), list it: "heard" exactly as it appears in that sentence, "likely" the word the speaker most probably meant. These often mean the word was not pronounced clearly, but can also be noise, so never treat them as content mistakes and do not criticise them elsewhere.
 "issues" are for the big picture across the whole talk (content, structure, relevance, opening, closing), not single-sentence delivery points already covered in "moments".
 ${RUBRIC}
 ${COMMON_RULES(i.uiLang, i.speechLang, i.persona)}
