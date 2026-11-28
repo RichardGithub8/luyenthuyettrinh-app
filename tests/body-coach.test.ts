@@ -43,3 +43,17 @@ test('prompt gồm thang chấm, luật cứng, mức đã tính và chỉ báo 
   assert.match(msgs.at(-1)!.content, /share of time slouching: not measured/);
   assert.equal(parseBodyCoach('không phải json').ok, false);
 });
+
+test('sanitize sửa mức, bỏ mốc bịa, ghi chú độ tin cậy theo số đo', async () => {
+  const { sanitizeBodyCoach } = await import('../src/ai/core/prompts/body-coach.ts');
+  const f = F({ eyeContactRatio: 0.38, awayIntervals: [{ from: 40, to: 55, kind: 'down' }] });
+  const out: BodyCoach = {
+    summary: 's', dimensions: [dim('posture', 1), dim('eye', 4), dim('gestures', 5), dim('expression', 5)],
+    top_priority: { dimension: 'eye', action: 'a', drill: 'd' },
+    moments: [{ from: 40, to: 55, dimension: 'eye', observation: 'o', fix: 'f' }, { from: 99, to: 120, dimension: 'eye', observation: 'bịa', fix: 'f' }], strengths: [], confidence_note: 'không cần',
+  };
+  const s = sanitizeBodyCoach(out, f);
+  assert.deepEqual(s.dimensions.map((d) => [d.key, d.level]), [['eye', 2], ['posture', 5], ['gestures', 5], ['expression', 5]]);
+  assert.equal(s.moments.length, 1);
+  assert.equal(s.confidence_note, null);
+});

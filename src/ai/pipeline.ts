@@ -20,6 +20,7 @@ import { scoreWithRepair } from '@/ai/scoring';
 import { jobEvents } from '@/ai/events';
 import { activePlan } from '@/services/profile.service';
 import { tooLittleSpeech } from '@/ai/core/silence';
+import { coachBody } from '@/ai/body-coach';
 
 const MIN_WORDS = 10;
 const GOAL_NAME: Record<Goal, string> = { presentation: 'presentation', reporting: 'progress report', interview: 'job interview', pitching: 'investor pitch', debating: 'debate' };
@@ -105,12 +106,22 @@ export async function runAnalysis(sessionId: string, opts: { runId?: string; att
     }
 
     // 4. LLM chấm nội dung, cấu trúc, mức bám chủ đề + viết phản hồi.
+    //    Song song: AI huấn luyện ngôn ngữ cơ thể (chỉ video có số đo, giao diện tiếng Việt; lỗi thì bỏ qua).
     await setStatus(db, s.id, 'scoring');
+    const bodyJob = body && llm.name !== 'mock' && uiLang === 'vi'
+      ? coachBody(llm, { body, goal: GOAL_NAME[goal], segments: transcript.segments }).catch(async (e) => { await ev.warn('body_coach', 'failed', { message: String(e).slice(0, 200) }); return null; })
+      : Promise.resolve(null);
     const scored = llm.name === 'mock'
       ? { data: mockSpeechScoring({ transcript, title: s.title, uiLang, persona }), usage, model: llm.model }
       : await scoreWithRepair(llm, buildSpeechMessages({ goalName: GOAL_NAME[goal], persona, title: s.title, lessonTask, uiLang, speechLang: lang, segments: transcript.segments, metrics, facts: segmentFacts(transcript, metrics), body }), SpeechScoringSchema);
     usage = scored.usage; llmModel = scored.model;
     report = buildSpeechReport({ goal, uiLang, transcript, metrics, body, llm: groundMoments(groundIssues(scored.data, transcript.text, transcript.segments), transcript.segments) });
+    const bc = await bodyJob;
+    if (bc) {
+      usage = { input: usage.input + bc.usage.input, cachedInput: usage.cachedInput + bc.usage.cachedInput, output: usage.output + bc.usage.output };
+      (report.feedback as Record<string, unknown>).body_coach = bc.data ? { ...bc.data, prompt_version: bc.promptVersion } : null;
+      await ev.info('body_coach', bc.data ? 'done' : 'unusable reply', { issues: bc.issues.slice(0, 5), promptVersion: bc.promptVersion });
+    }
   }
 
   // 5. Lưu kết quả, hoàn tất buổi luyện, cập nhật tiến độ bài học, xóa tệp tạm.

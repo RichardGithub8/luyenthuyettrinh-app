@@ -122,4 +122,16 @@ export function checkBodyCoach(out: BodyCoach, f: BodyFeatures): string[] {
   return errs;
 }
 
+/** Sửa các trường kiểm chứng được bằng code (thay vì bỏ cả kết quả): mức theo thang chấm, bỏ quãng thời gian không có thật, ghi chú độ tin cậy khớp số đo. */
+export function sanitizeBodyCoach(d: BodyCoach, f: BodyFeatures): BodyCoach {
+  const lv = rubricLevels(f), conf = measurementConfidence(f), away = f.awayIntervals ?? [];
+  const byKey = new Map(d.dimensions.map((x) => [x.key, x]));
+  return {
+    ...d,
+    dimensions: BODY_DIMS.map((k) => ({ ...(byKey.get(k) ?? { key: k, headline: '', evidence: '', why: '', fix: '', drill: null }), key: k, level: lv[k] })),
+    moments: d.moments.filter((m) => away.some((a) => Math.abs(a.from - m.from) <= 1 && Math.abs(a.to - m.to) <= 1)),
+    confidence_note: conf.level === 'high' ? null : d.confidence_note,
+  };
+}
+
 export type { BodyDim };
