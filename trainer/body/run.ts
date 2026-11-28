@@ -13,7 +13,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { chat, pool, usage, COACH_MODEL, JUDGE_MODEL } from './llm.ts';
+import { chat, pool, usage, COACH_MODEL, JUDGE_MODEL, isClaude } from './llm.ts';
 import { judge, optimize, writeShot, CRITERIA, type Verdict } from './agents.ts';
 import { SCENARIOS, SHOT_SEEDS, type Scenario } from './scenarios.ts';
 import { buildBodyCoachMessages, parseBodyCoach, checkBodyCoach, type BodyCoach } from '../../src/ai/core/prompts/body-coach.ts';
@@ -95,6 +95,7 @@ function saveReport(name: string, md: string, data: unknown) {
 const mdEval = (label: string, e: Awaited<ReturnType<typeof evaluate>>) => `### ${label}: ${e.avg}/10\n\n| Tình huống | Điểm | ${CRITERIA.join(' | ')} | Vấn đề |\n|---|---|${CRITERIA.map(() => '---').join('|')}|---|\n${e.results.map((r) => `| ${r.id} | ${r.score} | ${CRITERIA.map((c) => r.verdict?.scores[c] ?? '–').join(' | ')} | ${[r.parseError, ...r.detErrors, ...r.missing.map((m) => `thiếu: ${m}`), r.priorityOk === false ? 'sai ưu tiên' : ''].filter(Boolean).join('; ').replace(/\|/g, '/') || '–'} |`).join('\n')}\n`;
 
 async function main() {
+  if (isClaude(COACH_MODEL)) { console.log('TRAINER_COACH_MODEL phải là mô hình của sản phẩm (DeepSeek), không phải Claude.'); process.exit(1); }
   console.log(`AI Trainer · coach=${COACH_MODEL} · judge=${JUDGE_MODEL} · config v${BODY_COACH_CONFIG.version} (${BODY_COACH_CONFIG.fewShots.length} ví dụ mẫu)`);
   let cfg: BodyCoachConfig = structuredClone(BODY_COACH_CONFIG);
   /* --bare: prompt ban đầu (v0, không ví dụ mẫu) để so sánh trước/sau một cách công bằng. */
@@ -148,11 +149,12 @@ async function main() {
     }
     const hold = await evaluate(bestCfg, 'holdout'); printEval('tốt nhất · holdout', hold);
     log.push(`## Kết quả\n\nTrain tốt nhất: ${best.avg}/10 · Holdout: ${hold.avg}/10\n\n${mdEval('Holdout', hold)}\n### System prompt tốt nhất\n\n\`\`\`\n${bestCfg.system}\n\`\`\`\n`);
-    log.push(`\nChi phí: ${usage.calls} lượt gọi, ${usage.input} token vào, ${usage.output} token ra.`);
+    log.push(`\nChi phí: DeepSeek ${usage.calls} lượt gọi, ${usage.input} token vào, ${usage.output} token ra.${usage.claudeCalls ? ` Claude (${JUDGE_MODEL}) ${usage.claudeCalls} lượt, ${usage.claudeInput} token vào, ${usage.claudeOutput} token ra.` : ''}`);
     saveReport('tune', log.join('\n'), { best, hold, system: bestCfg.system });
     if (flag('write') && bestCfg !== cfg) { bestCfg.version = cfg.version + 1; bestCfg.history = [...cfg.history, { version: bestCfg.version, score: best.avg, at: new Date().toISOString() }]; writeConfig(bestCfg); }
   }
-  console.log(`\nChi phí: ${usage.calls} lượt gọi · ${usage.input} token vào · ${usage.output} token ra`);
+  console.log(`\nChi phí: DeepSeek ${usage.calls} lượt · ${usage.input} token vào · ${usage.output} token ra`);
+  if (usage.claudeCalls) console.log(`         Claude ${usage.claudeCalls} lượt · ${usage.claudeInput} token vào · ${usage.claudeOutput} token ra (gồm suy nghĩ)${usage.fallbacks ? ` · ${usage.fallbacks} lượt chuyển sang mô hình dự phòng` : ''}`);
 }
 
 main().catch((e) => { console.error(e); process.exit(1); });
