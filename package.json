@@ -11,7 +11,9 @@
     "db:seed:gen": "node scripts/gen-seed.mjs ../luyenthuyettrinh/js/data.js > supabase/seed.sql",
     "db:check": "node scripts/check-schema.mjs",
     "db:types": "supabase gen types typescript --local > src/types/database.generated.ts",
-    "test": "rm -rf .test-dist && tsc -p tsconfig.test.json && node --test .test-dist/tests/*.test.js"
+    "test": "rm -rf .test-dist && tsc -p tsconfig.test.json && node --test .test-dist/tests/*.test.js",
+    "train:body": "node --no-warnings trainer/body/run.ts",
+    "typecheck:trainer": "tsc -p tsconfig.trainer.json"
   },
   "dependencies": {
     "@mediapipe/tasks-vision": "^1.1.1",
