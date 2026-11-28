@@ -4,7 +4,7 @@ import { speechMetrics, paceScore, fillerScore, scriptStats } from '../src/ai/co
 import { bodyScores, BodyMetricsSchema } from '../src/ai/core/body.ts';
 import { weightedOverall, SPEECH_WEIGHTS } from '../src/ai/core/rubric.ts';
 import { parseLlmJson, SpeechScoringSchema, groundIssues } from '../src/ai/core/schema.ts';
-import { buildSpeechMessages, buildScriptMessages, PROMPT_VERSION } from '../src/ai/core/prompts/scoring.v1.ts';
+import { buildSpeechMessages, buildScriptMessages, PROMPT_VERSION } from '../src/ai/core/prompts/scoring.v2.ts';
 import { buildSpeechReport, buildScriptReport } from '../src/ai/core/report.ts';
 import { mockTranscript, mockSpeechScoring, mockScriptScoring } from '../src/ai/core/mock.ts';
 import type { Transcript } from '../src/ai/core/types.ts';
@@ -24,13 +24,18 @@ test('đếm từ đệm tiếng Anh và ngắt nghỉ dài', () => {
   assert.equal(m.longPauses.length, 1);
   assert.equal(m.longPauses[0]!.start, 2.2);
 });
-test('tốc độ theo phút và điểm tốc độ', () => {
-  const words = Array.from({ length: 270 }, (_, i) => W('từ', i * (120 / 270)));
-  const m = speechMetrics({ text: '', durationSec: 120, language: 'vi', segments: [], words }, 'vi');
-  assert.equal(m.wpmAvg, 135);
-  assert.ok(paceScore(m) >= 90, 'trong vùng 120–150 → điểm cao');
-  const fast = speechMetrics({ text: '', durationSec: 60, language: 'vi', segments: [], words: Array.from({ length: 200 }, (_, i) => W('từ', i * 0.3)) }, 'vi');
-  assert.ok(paceScore(fast) < 60, '200 từ/phút → điểm thấp');
+test('tốc độ theo phút và điểm tốc độ, vùng dễ nghe riêng cho từng ngôn ngữ', () => {
+  const words = Array.from({ length: 270 }, (_, i) => W('word', i * (120 / 270)));
+  const en = speechMetrics({ text: '', durationSec: 120, language: 'en', segments: [], words }, 'en');
+  assert.equal(en.wpmAvg, 135);
+  assert.ok(paceScore(en) >= 90, 'tiếng Anh 135 từ/phút: trong vùng 120–160');
+  const vi = (n: number) => speechMetrics({ text: '', durationSec: 60, language: 'vi', segments: [], words: Array.from({ length: n }, (_, i) => W('từ', i * (60 / n))) }, 'vi');
+  assert.ok(paceScore(vi(200)) >= 90, 'tiếng Việt 200 tiếng/phút là bình thường');
+  assert.ok(paceScore(vi(243)) >= 75 && paceScore(vi(243)) < 95, '243 tiếng/phút: hơi nhanh, không bị phạt nặng');
+  assert.ok(paceScore(vi(300)) < 60, '300 tiếng/phút: quá nhanh');
+  assert.ok(paceScore(vi(110)) < 60, '110 tiếng/phút: quá chậm');
+  const fastEn = speechMetrics({ text: '', durationSec: 60, language: 'en', segments: [], words: Array.from({ length: 200 }, (_, i) => W('w', i * 0.3)) }, 'en');
+  assert.ok(paceScore(fastEn) < 60, 'tiếng Anh 200 từ/phút: quá nhanh');
 });
 test('nhiều từ đệm → điểm từ đệm thấp', () => {
   const words = Array.from({ length: 60 }, (_, i) => W(i % 4 === 0 ? 'ừm' : 'nói', i));
@@ -69,9 +74,10 @@ test('prompt chứa đủ ngữ cảnh, bọc transcript làm dữ liệu', () =
   assert.equal(msgs.length, 2);
   assert.match(msgs[0]!.content, /in Vietnamese/);
   assert.match(msgs[0]!.content, /written in English/);
-  assert.match(msgs[1]!.content, /<transcript>[\s\S]*\[00:00\]/);
+  assert.match(msgs[1]!.content, /<transcript>[\s\S]*\[#0 \| 00:00/);
   assert.match(buildScriptMessages({ goalName: 'Pitch', persona, title: 't', uiLang: 'en', speechLang: 'vi', text: 'abc', stats: { wordCount: 1, estSec: 1, paragraphs: 1, numbers: 0 }, targetMin: [3, 5] })[0]!.content, /opening/);
-  assert.equal(PROMPT_VERSION, 'scoring-v1');
+  assert.equal(PROMPT_VERSION, 'scoring-v2');
+  assert.match(msgs[0]!.content, /WHOLE-TALK average.*is 120-160\/min/);
 });
 test('toàn bộ đường xử lý bài nói với STT + LLM mô phỏng', () => {
   const tr = mockTranscript('pitching', 'vi', 200);
@@ -90,4 +96,22 @@ test('đường xử lý kịch bản với LLM mô phỏng', () => {
   const r = buildScriptReport({ uiLang: 'en', stats, llm: mockScriptScoring({ text, title: 'Pitch', uiLang: 'en', persona, target: [3, 5] }) });
   assert.ok(r.criteria.opening! >= 80 && r.criteria.closing! >= 80);
   assert.ok(r.criteria.length! < 70, 'quá ngắn so với 3–5 phút');
+});
+
+test('v2: số liệu từng câu và gắn khoảnh khắc vào đúng câu', async () => {
+  const { segmentFacts } = await import('../src/ai/core/metrics.ts');
+  const { groundMoments } = await import('../src/ai/core/schema.ts');
+  const segs = [{ start: 0, end: 3, text: 'Xin chào thầy cô' }, { start: 6, end: 8, text: 'à chúng ta cần chú ý sủi do' }];
+  const words = [...'Xin chào thầy cô'.split(' ').map((w, i) => W(w, i * 0.7)), ...'à chúng ta cần chú ý sủi do'.split(' ').map((w, i) => W(w, 6 + i * 0.25))];
+  const t: Transcript = { text: segs.map((s) => s.text).join(' '), durationSec: 8, language: 'vi', segments: segs, words };
+  const f = segmentFacts(t, speechMetrics(t, 'vi'));
+  assert.equal(f[1]!.pauseBefore, 3);
+  assert.deepEqual(f[1]!.fillers, ['à']);
+  assert.equal(f[1]!.rate, 240);
+  const out = groundMoments({
+    moments: [{ seg: 1, type: 'filler', quote: 'chúng ta cần', what: 'w', why: 'y', redo: 'r' }, { seg: 9, type: 'pace', quote: null, what: 'bịa', why: '', redo: '' }, { seg: 0, type: 'wording', quote: 'không có', what: 'w', why: '', redo: '' }],
+    unclear_words: [{ seg: 1, heard: 'sủi do', likely: 'rủi ro' }, { seg: 0, heard: 'bịa', likely: 'x' }],
+  }, segs);
+  assert.deepEqual(out.moments.map((m) => [m.seg, m.start_sec, m.quote]), [[0, 0, null], [1, 6, 'chúng ta cần']]);
+  assert.deepEqual(out.unclear_words.map((u) => u.likely), ['rủi ro']);
 });

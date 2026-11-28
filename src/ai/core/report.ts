@@ -18,7 +18,9 @@ export function buildSpeechReport(i: { goal: Goal; uiLang: Lang; transcript: Tra
     criteria,
     feedback: {
       lang: i.uiLang, summary: i.llm.summary, strengths: i.llm.strengths, issues: i.llm.issues, rewrites: i.llm.rewrites,
-      audience_questions: i.llm.audience_questions,
+      audience_questions: i.llm.audience_questions, priority: i.llm.priority ?? null,
+      moments: (i.llm as { moments?: unknown[] }).moments ?? [], unclear_words: (i.llm as { unclear_words?: unknown[] }).unclear_words ?? [],
+      pace_range: i.metrics.paceRange,
       criteria_reasons: { content: i.llm.criteria.content.reason, structure: i.llm.criteria.structure.reason, relevance: i.llm.criteria.relevance.reason },
       delivery_notes: [...deliveryNotes(i.metrics), ...(b ? b.notes : i.body === null ? [] : [])],
     },
@@ -39,6 +41,7 @@ export function buildScriptReport(i: { uiLang: Lang; stats: ReturnType<typeof sc
     criteria,
     feedback: {
       lang: i.uiLang, summary: i.llm.summary, strengths: i.llm.strengths, issues: i.llm.issues, rewrites: i.llm.rewrites, audience_questions: i.llm.audience_questions,
+      priority: i.llm.priority ?? null,
       criteria_reasons: Object.fromEntries(Object.entries(c).map(([k, v]) => [k, v.reason])),
       script_stats: i.stats,
     },

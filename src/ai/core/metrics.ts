@@ -1,7 +1,18 @@
 import { FILLERS, norm } from './lexicon.ts';
 import type { Lang, Transcript, Word } from './types.ts';
 
+/**
+ * Vùng tốc độ dễ nghe theo ngôn ngữ (đơn vị: "từ" mà STT trả về mỗi phút).
+ * Tiếng Việt: Whisper trả từng âm tiết là một từ, nên tốc độ tự nhiên cao hơn hẳn tiếng Anh. Vùng 170–230 tiếng/phút
+ * là mức thuyết trình rõ ràng; dưới 130 nghe ngập ngừng, trên 260 dễ nuốt chữ. Tiếng Anh: 120–160 từ/phút.
+ */
+export const PACE = {
+  vi: { lo: 170, hi: 230, spikeHi: 260, spikeLo: 130 },
+  en: { lo: 120, hi: 160, spikeHi: 180, spikeLo: 100 },
+} as const satisfies Record<Lang, { lo: number; hi: number; spikeHi: number; spikeLo: number }>;
+
 export interface SpeechMetrics {
+  lang: Lang; paceRange: [number, number];
   durationSec: number; wordCount: number; wpmAvg: number; wpmPerMinute: number[];
   fillers: { text: string; start: number }[]; fillerCount: number; fillerPerMin: number;
   longPauses: { start: number; durationSec: number }[]; longPausePerMin: number; repetitions: number;
@@ -40,17 +51,19 @@ export function speechMetrics(t: Transcript, lang: Lang, longPauseSec = 2.5): Sp
   const lastLen = dur - (buckets - 1) * 60;
   const wpmPerMinute = counts.map((c, i) => Math.round(c / ((i === buckets - 1 ? Math.max(lastLen, 15) : 60) / 60)));
   return {
+    lang, paceRange: [PACE[lang].lo, PACE[lang].hi],
     durationSec: Math.round(dur * 10) / 10, wordCount: words.length, wpmAvg: Math.round(words.length / minutes), wpmPerMinute,
     fillers, fillerCount: fillers.length, fillerPerMin: Math.round(fillers.length / minutes * 10) / 10,
     longPauses, longPausePerMin: Math.round(longPauses.length / minutes * 10) / 10, repetitions,
   };
 }
 
-/** Điểm đo được (thang 100). Ngưỡng dễ nghe: 120–150 từ/phút. */
+/** Điểm tốc độ (thang 100): lệch khỏi vùng dễ nghe tính theo % để tiếng Việt và tiếng Anh được chấm công bằng như nhau. */
 export function paceScore(m: SpeechMetrics) {
-  const d = m.wpmAvg < 120 ? 120 - m.wpmAvg : m.wpmAvg > 150 ? m.wpmAvg - 150 : 0;
-  const spikes = m.wpmPerMinute.filter((w) => w > 165 || w < 95).length;
-  return clamp(95 - d * 1.2 - spikes * 3, 30, 98);
+  const P = PACE[m.lang];
+  const d = m.wpmAvg < P.lo ? (P.lo - m.wpmAvg) / P.lo : m.wpmAvg > P.hi ? (m.wpmAvg - P.hi) / P.hi : 0;
+  const spikes = m.wpmPerMinute.filter((w) => w > P.spikeHi || w < P.spikeLo).length;
+  return clamp(95 - d * 160 - spikes * 3, 30, 98);
 }
 export const fillerScore = (m: SpeechMetrics) => clamp(95 - Math.max(0, m.fillerPerMin - 0.5) * 14, 30, 98);
 export const fluencyScore = (m: SpeechMetrics) => clamp(92 - m.fillerPerMin * 6 - m.longPausePerMin * 8 - (m.repetitions / Math.max(m.durationSec / 60, 1)) * 5, 35, 98);
@@ -58,14 +71,34 @@ export const fluencyScore = (m: SpeechMetrics) => clamp(92 - m.fillerPerMin * 6 
 /** Ghi chú về cách nói (mã + số liệu) để giao diện dịch theo ngôn ngữ hiển thị. */
 export function deliveryNotes(m: SpeechMetrics) {
   const notes: { code: string; data: Record<string, number> }[] = [];
-  const fast = m.wpmPerMinute.findIndex((w) => w > 165), slow = m.wpmPerMinute.findIndex((w) => w < 95);
-  if (m.wpmAvg > 150) notes.push({ code: 'pace_fast', data: { wpm: m.wpmAvg } });
-  else if (m.wpmAvg < 120) notes.push({ code: 'pace_slow', data: { wpm: m.wpmAvg } });
+  const P = PACE[m.lang], range = { lo: P.lo, hi: P.hi };
+  const fast = m.wpmPerMinute.findIndex((w) => w > P.spikeHi), slow = m.wpmPerMinute.findIndex((w) => w < P.spikeLo);
+  if (m.wpmAvg > P.hi) notes.push({ code: 'pace_fast', data: { wpm: m.wpmAvg, ...range } });
+  else if (m.wpmAvg < P.lo) notes.push({ code: 'pace_slow', data: { wpm: m.wpmAvg, ...range } });
   if (fast >= 0) notes.push({ code: 'pace_spike', data: { minute: fast + 1, wpm: m.wpmPerMinute[fast]! } });
   if (slow >= 0 && m.wpmPerMinute.length > 1) notes.push({ code: 'pace_drop', data: { minute: slow + 1, wpm: m.wpmPerMinute[slow]! } });
   if (m.fillerPerMin > 2) notes.push({ code: 'filler_high', data: { perMin: m.fillerPerMin, count: m.fillerCount } });
   if (m.longPausePerMin > 1.5) notes.push({ code: 'pauses_long', data: { count: m.longPauses.length } });
   return notes;
+}
+
+/**
+ * Số liệu theo từng câu (đoạn STT) để AI chỉ ra đúng chỗ: tốc độ riêng của câu, từ đệm trong câu, khoảng lặng trước câu.
+ * `rate` = số từ/phút trong chính câu đó (câu ngắn dưới 1,5 giây không đủ tin cậy → null).
+ */
+export interface SegmentFact { i: number; start: number; end: number; rate: number | null; fillers: string[]; pauseBefore: number }
+export function segmentFacts(t: Transcript, m: SpeechMetrics): SegmentFact[] {
+  const words = wordsFrom(t);
+  return t.segments.map((s, i) => {
+    const n = words.filter((w) => w.start >= s.start - 0.05 && w.start < s.end).length || s.text.split(/\s+/).filter(Boolean).length;
+    const len = s.end - s.start;
+    return {
+      i, start: Math.round(s.start * 10) / 10, end: Math.round(s.end * 10) / 10,
+      rate: len >= 1.5 ? Math.round(n / (len / 60)) : null,
+      fillers: m.fillers.filter((f) => f.start >= s.start - 0.05 && f.start < s.end).map((f) => f.text),
+      pauseBefore: i === 0 ? 0 : Math.max(0, Math.round((s.start - t.segments[i - 1]!.end) * 10) / 10),
+    };
+  });
 }
 
 /** Thống kê kịch bản (đo bằng code). */

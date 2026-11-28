@@ -65,6 +65,9 @@ export function mockSpeechScoring(i: { transcript: Transcript; title: string; ui
     summary: L(i.uiLang, `Bài có ý chính rõ${c.h.numbers ? ' và có số liệu' : ''}. Cần cải thiện mở bài và kết bài.`, `Your main point is clear${c.h.numbers ? ' and backed by data' : ''}. Work on your opening and closing.`),
     criteria: { content: { score: c.content, reason: L(i.uiLang, 'Đánh giá mô phỏng dựa trên số liệu và ví dụ trong bài.', 'Simulated score based on data and examples in the talk.') }, structure: { score: c.structure, reason: L(i.uiLang, 'Đánh giá mô phỏng dựa trên mở bài và kết bài.', 'Simulated score based on opening and closing.') }, relevance: { score: c.relevance, reason: L(i.uiLang, 'Đánh giá mô phỏng dựa trên mức độ nhắc tới chủ đề.', 'Simulated score based on topic coverage.') } },
     strengths: c.strengths, issues: c.issues.slice(0, 5), rewrites: c.rewrites, audience_questions: c.audience_questions,
+    moments: segs.length ? [{ seg: 0, type: 'structure', quote: null, what: L(i.uiLang, 'Câu mở đầu (mô phỏng).', 'Opening line (simulated).'), why: L(i.uiLang, 'Câu đầu quyết định người nghe có chú ý hay không.', 'The first line decides whether people listen.'), redo: L(i.uiLang, 'Mở bằng một con số hoặc câu hỏi.', 'Open with a number or a question.'), drill: null }] : [],
+    unclear_words: [],
+    priority: { title: L(i.uiLang, 'Mở bài có điểm nhấn (mô phỏng)', 'A stronger opening (simulated)'), why: L(i.uiLang, 'Kết quả mô phỏng khi chưa bật AI thật.', 'Simulated result while real AI is off.'), drill: L(i.uiLang, 'Nói lại câu mở đầu 3 lần, mỗi lần một cách khác.', 'Say your opening line 3 times, a different way each time.') },
   };
 }
 
