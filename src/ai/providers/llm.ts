@@ -5,18 +5,18 @@ import { PipelineError } from '@/ai/core/types';
 import type { ChatMessage } from '@/ai/core/prompts/scoring.v2';
 
 export interface LlmReply { content: string; model: string; inputTokens: number; cachedInputTokens: number; outputTokens: number }
-export interface LlmProvider { readonly name: 'deepseek' | 'mock'; readonly model: string; complete(messages: ChatMessage[]): Promise<LlmReply> }
+export interface LlmProvider { readonly name: 'deepseek' | 'mock'; readonly model: string; complete(messages: ChatMessage[], opts?: { temperature?: number }): Promise<LlmReply> }
 
 /** DeepSeek (OpenAI-compatible chat completions, chế độ JSON). */
 class DeepSeekLlm implements LlmProvider {
   readonly name = 'deepseek' as const;
   constructor(private key: string, private baseUrl: string, readonly model: string) {}
-  async complete(messages: ChatMessage[]): Promise<LlmReply> {
+  async complete(messages: ChatMessage[], opts?: { temperature?: number }): Promise<LlmReply> {
     let res: Response;
     try {
       res = await fetch(`${this.baseUrl.replace(/\/+$/, '')}/chat/completions`, {
         method: 'POST', headers: { Authorization: `Bearer ${this.key}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ model: this.model, messages, response_format: { type: 'json_object' }, temperature: 0.3, max_tokens: 6000 }),
+        body: JSON.stringify({ model: this.model, messages, response_format: { type: 'json_object' }, temperature: opts?.temperature ?? 0.3, max_tokens: 6000 }),
         signal: AbortSignal.timeout(120_000),
       });
     } catch (e) { throw new PipelineError('SCORING_FAILED', true, `network/timeout: ${String(e)}`); }

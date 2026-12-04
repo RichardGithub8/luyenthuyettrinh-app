@@ -21,6 +21,7 @@ import { jobEvents } from '@/ai/events';
 import { activePlan } from '@/services/profile.service';
 import { tooLittleSpeech } from '@/ai/core/silence';
 import { coachBody } from '@/ai/body-coach';
+import { rubricLlm, scoreRubric } from '@/ai/rubric';
 
 const MIN_WORDS = 10;
 const GOAL_NAME: Record<Goal, string> = { presentation: 'presentation', reporting: 'progress report', interview: 'job interview', pitching: 'investor pitch', debating: 'debate' };
@@ -111,6 +112,10 @@ export async function runAnalysis(sessionId: string, opts: { runId?: string; att
     const bodyJob = body && llm.name !== 'mock' && uiLang === 'vi'
       ? coachBody(llm, { body, goal: GOAL_NAME[goal], segments: transcript.segments }).catch(async (e) => { await ev.warn('body_coach', 'failed', { message: String(e).slice(0, 200) }); return null; })
       : Promise.resolve(null);
+    // Rubric engine (scoring/scoring_config.yaml): its LLM items run in parallel; a failure never fails the analysis.
+    const rubricJob = llm.name !== 'mock'
+      ? rubricLlm(llm, { lang, goal, transcript }).catch(async (e) => { await ev.warn('rubric', 'llm failed', { message: String(e).slice(0, 200) }); return null; })
+      : Promise.resolve(null);
     const scored = llm.name === 'mock'
       ? { data: mockSpeechScoring({ transcript, title: s.title, uiLang, persona }), usage, model: llm.model }
       : await scoreWithRepair(llm, buildSpeechMessages({ goalName: GOAL_NAME[goal], persona, title: s.title, lessonTask, uiLang, speechLang: lang, segments: transcript.segments, metrics, facts: segmentFacts(transcript, metrics), body }), SpeechScoringSchema);
@@ -121,6 +126,15 @@ export async function runAnalysis(sessionId: string, opts: { runId?: string; att
       usage = { input: usage.input + bc.usage.input, cachedInput: usage.cachedInput + bc.usage.cachedInput, output: usage.output + bc.usage.output };
       (report.feedback as Record<string, unknown>).body_coach = bc.data ? { ...bc.data, prompt_version: bc.promptVersion } : null;
       await ev.info('body_coach', bc.data ? 'done' : 'unusable reply', { issues: bc.issues.slice(0, 5), promptVersion: bc.promptVersion });
+    }
+    const rl = await rubricJob;
+    if (rl) usage = { input: usage.input + rl.usage.input, cachedInput: usage.cachedInput + rl.usage.cachedInput, output: usage.output + rl.usage.output };
+    try {
+      const rubric = scoreRubric({ sessionId: s.id, goal, lang, transcript, body, llm: rl?.scores ?? null, targetRangeS: [GOAL_TARGET_MIN[goal][0] * 60, GOAL_TARGET_MIN[goal][1] * 60] });
+      (report.feedback as Record<string, unknown>).rubric = rubric;
+      await ev.info('rubric', `total ${rubric.total ?? 'n/a'}`, { version: rubric.rubric_version, partial: rubric.partial, level: rubric.level, llmRuns: rl ? 2 - rl.errors.length : 0, llmErrors: rl?.errors.slice(0, 2) });
+    } catch (e) {
+      await ev.warn('rubric', 'scoring failed', { message: String(e).slice(0, 200) });
     }
   }
 
