@@ -1,0 +1,31 @@
+{
+ "session_id": "bad-framing",
+ "language": "en",
+ "mode": "pitching",
+ "context": "camera",
+ "duration_s": 45,
+ "gates": {
+  "person_detected_ratio": 0.5,
+  "snr_db": 12
+ },
+ "metrics": {
+  "windows_in_range_ratio": 0.7,
+  "rate_drift": 0.12,
+  "fillers_per_min": 4,
+  "phrase_pitch_std_semitones": 2.5,
+  "emphasis_alignment": 0.4,
+  "boundary_pause_ratio": 0.5,
+  "intentional_pauses_per_min": 1.5,
+  "long_silence_count": 1,
+  "asr_confidence_mean": 0.7,
+  "sentence_end_volume_drop_db": 9,
+  "energy_retention": 0.85,
+  "self_deprecation_count": 1,
+  "centered_ratio": 0.4,
+  "llm_connection_score": 6,
+  "llm_opening_score": 6,
+  "llm_structure_score": 6,
+  "llm_conclusion_score": 5,
+  "duration_deviation": 0.15
+ }
+}
