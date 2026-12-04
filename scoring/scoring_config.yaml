@@ -1,0 +1,319 @@
+# Presentation Scoring Config — Luyenthuyettrinh.com
+# Version: v0.1 (DRAFT — all thresholds are starting values for tuning)
+# Source of truth for every number. Descriptions live in presentation_scoring_rubric.md.
+#
+# Metric scoring types:
+#   lower_better : value <= good -> 10, value >= bad -> 0, linear in between
+#   higher_better: value >= good -> 10, value <= bad -> 0, linear in between
+#   range        : inside [good_min, good_max] -> 10; outside [bad_min, bad_max] -> 0;
+#                  linear between the good edge and the bad edge on each side
+# A criterion's score (0-10) = weighted mean of its metric scores (metric weights sum to 1).
+# "TBD" = must be measured from the tuning video set before use; treat the metric as unavailable until set.
+# A metric with `requires: [param]` is also unavailable while that criterion param is TBD for the session language.
+
+version: "0.1"
+
+globals:
+  min_state_duration_s: 2.0          # a fault state only counts if it lasts at least this long
+  normalize_by: shoulder_width       # all body distances are divided by shoulder width
+  calibration_window_s: 3.0          # user stands/sits upright at session start; baseline is taken here
+  speaking_time_only: true           # time-ratio metrics are computed over speaking time (VAD), not silences
+
+languages: [en, vi]
+contexts: [camera, audience]         # camera = eye contact means looking at the lens; audience = looking across the room
+modes: [presentation, pitching, reporting, debating]
+
+groups:
+  A_posture:        { name: "Posture",            base_weight: 15 }
+  B_body_language:  { name: "Body language",      base_weight: 20 }
+  C_eye_contact:    { name: "Eye contact",        base_weight: 15 }
+  D_voice:          { name: "Voice & speech",     base_weight: 25 }
+  E_presence:       { name: "Presence",           base_weight: 10 }
+  F_content:        { name: "Content & structure", base_weight: 15 }
+
+mode_group_weights:   # each column sums to 100; criterion weights scale proportionally inside the group
+  presentation: { A_posture: 15, B_body_language: 20, C_eye_contact: 15, D_voice: 25, E_presence: 10, F_content: 15 }
+  pitching:     { A_posture: 10, B_body_language: 15, C_eye_contact: 15, D_voice: 20, E_presence: 20, F_content: 20 }
+  reporting:    { A_posture: 15, B_body_language: 15, C_eye_contact: 15, D_voice: 25, E_presence: 5,  F_content: 25 }
+  debating:     { A_posture: 10, B_body_language: 15, C_eye_contact: 15, D_voice: 30, E_presence: 10, F_content: 20 }
+
+gates:
+  min_person_detected_ratio: 0.70    # below this: groups A, B, C are not scored; ask user to re-record
+  high_noise_snr_db: 15              # below this SNR: warn about mic; D5 confidence reduced, no penalty
+  person_gate_groups: [A_posture, B_body_language, C_eye_contact]   # not scored when the person gate fails
+  camera_context_drops: [C2]         # C2 weight moves to C1 in camera context
+  camera_context_weight_to: C1       # receiver of the dropped criteria's weight (must be in the same group)
+  low_snr_unavailable: [D5]          # below high_noise_snr_db these criteria are skipped (no penalty), weight stays in the group
+  no_user_script_drops_metrics: [key_point_coverage]
+  upper_body_only: { A3: "use shoulder midpoint instead of hip midpoint" }
+  seated: { A3: "measure chair swivel and body rocking instead of standing sway" }
+  no_user_script: { F2: "drop key_point_coverage, use llm_structure_score only" }
+
+criteria:
+
+  # ---------------- A. Posture (15) ----------------
+  A1:
+    name: "Upright posture, no slouching"
+    group: A_posture
+    weight: 5
+    signals: [vision]
+    state:
+      slouching_if_any:
+        neck_ratio_drop: 0.20        # (nose-to-shoulder-midpoint vertical dist / shoulder width) drop vs baseline
+        shoulder_width_shrink: 0.10  # shoulders rolling inward vs baseline
+        torso_lean_deg: 15           # hip-mid -> shoulder-mid vs vertical, only if hips visible
+    metrics:
+      - { id: slouch_time_ratio, type: lower_better, good: 0.05, bad: 0.30, weight: 1.0 }
+
+  A2:
+    name: "Balanced shoulders and head"
+    group: A_posture
+    weight: 4
+    signals: [vision]
+    state:
+      tilted_if_any:
+        shoulder_tilt_deg: 7
+        head_roll_deg: 12            # ear-to-ear line vs horizontal (Face Landmarker)
+    metrics:
+      - { id: tilt_time_ratio, type: lower_better, good: 0.05, bad: 0.30, weight: 0.7 }
+      - { id: shrugs_per_min,  type: lower_better, good: 1,    bad: 5,    weight: 0.3 }
+
+  A3:
+    name: "Grounded stance, no swaying"
+    group: A_posture
+    weight: 6
+    signals: [vision]
+    params:
+      sway_band_hz: [0.3, 1.0]       # periodic lateral/forward-back motion in this band = sway
+      sway_window_s: 4.0
+      sway_state_amplitude: 0.20     # periodic amplitude (x shoulder width) that marks a window as swaying
+    metrics:
+      - { id: sway_time_ratio, type: lower_better, good: 0.05, bad: 0.20, weight: 1.0 }
+
+  # ---------------- B. Body language (20) ----------------
+  B1:
+    name: "Hand gestures that support speech"
+    group: B_body_language
+    weight: 7
+    signals: [vision, audio]
+    params:
+      gesture_zone: "between waist and shoulders"
+      sync_tolerance_s: 0.5
+    metrics:
+      - { id: active_gesture_ratio, type: range, good_min: 0.30, good_max: 0.70, bad_min: 0.10, bad_max: 0.90, weight: 0.5 }
+      - { id: gesture_speech_sync,  type: higher_better, good: 0.50, bad: 0.15, weight: 0.3 }
+      - { id: gesture_variety,      type: higher_better, good: 4,    bad: 1,    weight: 0.2 }
+
+  B2:
+    name: "Facial expression"
+    group: B_body_language
+    weight: 5
+    signals: [vision]
+    params:
+      exclude_blendshapes: [jawOpen, mouthClose, mouthFunnel, mouthPucker]   # driven by speaking
+      frown_threshold: 0.5           # browDown blendshape score
+    metrics:
+      - { id: smile_ratio,             type: range, good_min: 0.10, good_max: 0.40, bad_min: 0.0, bad_max: 0.70, weight: 0.4 }
+      - { id: expression_variability,  type: higher_better, good: TBD, bad: TBD, weight: 0.4 }
+      - { id: frown_ratio,             type: lower_better, good: 0.05, bad: 0.30, weight: 0.2 }
+
+  B3:
+    name: "Open body posture"
+    group: B_body_language
+    weight: 4
+    signals: [vision]
+    state:
+      closed_if_any: [arms_crossed, hands_clasped_low_front, object_shielding_chest, hands_behind_back]
+    metrics:
+      - { id: closed_posture_ratio, type: lower_better, good: 0.05, bad: 0.25, weight: 1.0 }
+
+  B4:
+    name: "No fidgeting or nervous movement"
+    group: B_body_language
+    weight: 4
+    signals: [vision]
+    params:
+      face_touch_distance: 0.15      # hand landmark to face mesh, x shoulder width
+      fidget_min_hz: 2.0             # small, fast, repetitive hand motion
+    metrics:
+      - { id: fidget_events_per_min, type: lower_better, good: 1, bad: 4, weight: 1.0 }
+
+  # ---------------- C. Eye contact (15) ----------------
+  C1:
+    name: "Eye contact ratio"
+    group: C_eye_contact
+    weight: 7                        # becomes 11 in camera context (receives C2's weight)
+    signals: [vision]
+    params:
+      gaze_zones: [audience_or_camera, down, up, off_frame]
+      face_not_detected_counts_as: off_frame
+      long_down_glance_s: 3.0        # reported in feedback, not scored separately
+    metrics:
+      - { id: audience_gaze_ratio, type: higher_better, good: 0.70, bad: 0.40, weight: 0.6 }
+      - { id: down_gaze_ratio,     type: lower_better,  good: 0.20, bad: 0.40, weight: 0.4 }
+
+  C2:
+    name: "Gaze distribution across the room"
+    group: C_eye_contact
+    weight: 4
+    contexts: [audience]             # not used in camera context
+    signals: [vision]
+    params:
+      yaw_zones: [left, center, right]
+    metrics:
+      - { id: min_zone_share, type: higher_better, good: 0.15, bad: 0.05, weight: 0.5 }
+      - { id: max_zone_share, type: lower_better,  good: 0.50, bad: 0.70, weight: 0.5 }
+
+  C3:
+    name: "Gaze stability"
+    group: C_eye_contact
+    weight: 4
+    signals: [vision]
+    params:
+      blink_warning_per_min: 40      # flag only, compare with the user's own baseline; not scored
+    metrics:
+      - { id: median_fixation_s, type: range, good_min: 2.0, good_max: 5.0, bad_min: 1.0, bad_max: 8.0, weight: 0.7 }
+      - { id: max_fixation_s,    type: lower_better, good: 6.0, bad: 10.0, weight: 0.3 }
+
+  # ---------------- D. Voice & speech (25) ----------------
+  D1:
+    name: "Speaking rate"
+    group: D_voice
+    weight: 5
+    signals: [transcript]
+    params:
+      window_s: 30
+      exclude_pauses_longer_than_s: 2.0
+      acceptable_rate:
+        en: [120, 170]               # words per minute
+        vi: TBD                      # syllables per minute; initial guess [150, 190], must be measured
+    metrics:
+      - { id: windows_in_range_ratio, type: higher_better, good: 0.80, bad: 0.50, weight: 0.7, requires: [acceptable_rate] }   # unavailable while acceptable_rate[lang] is TBD
+      - { id: rate_drift,             type: lower_better,  good: 0.10, bad: 0.25, weight: 0.3 }   # |2nd half - 1st half| / 1st half
+
+  D2:
+    name: "Filler words"
+    group: D_voice
+    weight: 6
+    signals: [transcript, audio, llm]
+    params:
+      require_verbatim_asr: true
+      fillers:
+        en: ["um", "uh", "er", "ah", "like", "you know", "basically", "actually", "I mean", "kind of", "sort of"]
+        en_context_dependent: ["so", "like", "actually", "right"]       # LLM decides filler vs meaningful
+        vi: ["ừm", "ờ", "à", "ừ", "thì là", "kiểu là", "nói chung là", "đúng không ạ", "các bạn biết đấy", "kiểu"]
+        vi_context_dependent: ["thì", "là", "kiểu", "nhé"]
+      count_word_repetitions: true   # "I I", "tôi tôi"
+    metrics:
+      - { id: fillers_per_min, type: lower_better, good: 3, bad: 8, weight: 1.0 }
+
+  D3:
+    name: "Intonation and emphasis"
+    group: D_voice
+    weight: 5
+    signals: [audio, transcript, llm]
+    params:
+      pitch_smoothing: "phrase-level (Vietnamese is tonal; never measure per syllable)"
+      emphasis_tolerance_s: 0.3
+    metrics:
+      - id: phrase_pitch_std_semitones
+        type: higher_better
+        good: { en: 3.0, vi: TBD }
+        bad:  { en: 1.5, vi: TBD }
+        weight: 0.7
+      - { id: emphasis_alignment, type: higher_better, good: 0.50, bad: 0.20, weight: 0.3 }   # share of LLM-picked keywords that land on a loudness/pitch peak
+
+  D4:
+    name: "Pausing and rhythm"
+    group: D_voice
+    weight: 4
+    signals: [audio, transcript]
+    params:
+      intentional_pause_s: [0.5, 2.0]
+      long_silence_s: 4.0
+    metrics:
+      - { id: boundary_pause_ratio,       type: higher_better, good: 0.60, bad: 0.30, weight: 0.4 }
+      - { id: intentional_pauses_per_min, type: higher_better, good: 2.0,  bad: 0.5,  weight: 0.3 }
+      - { id: long_silence_count,         type: lower_better,  good: 0,    bad: 2,    weight: 0.3 }
+
+  D5:
+    name: "Clarity and volume"
+    group: D_voice
+    weight: 5
+    signals: [audio, transcript]
+    metrics:
+      - { id: asr_confidence_mean,       type: higher_better, good: 0.90, bad: 0.75, weight: 0.6 }
+      - { id: sentence_end_volume_drop_db, type: lower_better, good: 6,   bad: 12,   weight: 0.4 }
+
+  # ---------------- E. Presence (10) ----------------
+  E1:
+    name: "Confidence and energy"
+    group: E_presence
+    weight: 4
+    signals: [audio, vision, llm]
+    metrics:
+      - { id: energy_retention,      type: higher_better, good: 0.90, bad: 0.70, weight: 0.5 }  # (volume + movement) 2nd half / 1st half
+      - { id: self_deprecation_count, type: lower_better, good: 0,    bad: 3,    weight: 0.3 }  # LLM counts apologies, self-undermining, heavy hedging
+      - { id: voice_tremor,          type: lower_better,  good: TBD,  bad: TBD,  weight: 0.2 }  # short-term pitch jitter
+
+  E2:
+    name: "Command of the frame"
+    group: E_presence
+    weight: 3
+    signals: [vision]
+    params:
+      center_zone_width: 0.60        # central share of frame width
+      flag_low_face_brightness: true # feedback only
+    metrics:
+      - { id: centered_ratio, type: higher_better, good: 0.90, bad: 0.60, weight: 1.0 }
+
+  E3:
+    name: "Connection with the audience"
+    group: E_presence
+    weight: 3
+    signals: [llm]
+    metrics:
+      - { id: llm_connection_score, type: higher_better, good: 8, bad: 4, weight: 1.0 }
+
+  # ---------------- F. Content & structure (15) ----------------
+  F1:
+    name: "Engaging opening"
+    group: F_content
+    weight: 4
+    signals: [transcript, llm]
+    params: { analyze_first_s: 60 }
+    metrics:
+      - { id: llm_opening_score, type: higher_better, good: 8, bad: 4, weight: 1.0 }
+
+  F2:
+    name: "Logical structure and staying on script"
+    group: F_content
+    weight: 5
+    signals: [transcript, llm]
+    metrics:
+      - { id: llm_structure_score, type: higher_better, good: 8,    bad: 4,    weight: 0.6 }
+      - { id: key_point_coverage,  type: higher_better, good: 0.80, bad: 0.50, weight: 0.4 }   # only if user supplied a script/outline
+
+  F3:
+    name: "Clear conclusion"
+    group: F_content
+    weight: 3
+    signals: [transcript, llm]
+    params: { analyze_last_s: 60 }
+    metrics:
+      - { id: llm_conclusion_score, type: higher_better, good: 8, bad: 4, weight: 1.0 }
+
+  F4:
+    name: "Time management"
+    group: F_content
+    weight: 3
+    signals: [transcript, llm]
+    params:
+      target_split: { opening: [0.10, 0.15], body: [0.70, 0.80], conclusion: [0.08, 0.12] }   # feedback only
+    metrics:
+      - { id: duration_deviation, type: lower_better, good: 0.10, bad: 0.25, weight: 1.0 }    # |actual - target| / target
+
+report:
+  top_improvements: 3                # ranked by points lost = w * (10 - s) / 10
+  show_numeric_score: true           # open question: numbers vs levels
+  levels: { excellent: 85, good: 70, fair: 50 }   # below fair = "needs work"

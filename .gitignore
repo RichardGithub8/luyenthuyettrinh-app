@@ -11,3 +11,6 @@ supabase/.branches
 .env*
 !.env.example
 trainer/body/reports/
+
+# Windows download markers
+*:Zone.Identifier

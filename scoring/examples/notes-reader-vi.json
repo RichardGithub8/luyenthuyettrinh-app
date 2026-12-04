@@ -1,0 +1,109 @@
+{
+ "session_id": "notes-reader-vi",
+ "language": "vi",
+ "mode": "reporting",
+ "context": "audience",
+ "duration_s": 90,
+ "gates": {
+  "person_detected_ratio": 0.92,
+  "snr_db": 22,
+  "has_script": false
+ },
+ "states": {
+  "slouching": [
+   {
+    "start": 50,
+    "end": 80
+   }
+  ],
+  "swaying": [
+   {
+    "start": 0,
+    "end": 8
+   }
+  ],
+  "hands_clasped_low_front": [
+   {
+    "start": 10,
+    "end": 40
+   }
+  ],
+  "arms_crossed": [
+   {
+    "start": 30,
+    "end": 45
+   }
+  ]
+ },
+ "gaze": [
+  {
+   "start": 0,
+   "end": 15,
+   "zone": "audience_or_camera",
+   "yaw_zone": "center"
+  },
+  {
+   "start": 15,
+   "end": 35,
+   "zone": "down"
+  },
+  {
+   "start": 35,
+   "end": 50,
+   "zone": "audience_or_camera",
+   "yaw_zone": "left"
+  },
+  {
+   "start": 50,
+   "end": 75,
+   "zone": "down"
+  },
+  {
+   "start": 75,
+   "end": 90,
+   "zone": "audience_or_camera",
+   "yaw_zone": "center"
+  }
+ ],
+ "metrics": {
+  "tilt_time_ratio": 0.1,
+  "shrugs_per_min": 2,
+  "active_gesture_ratio": 0.12,
+  "gesture_speech_sync": 0.2,
+  "gesture_variety": 1,
+  "smile_ratio": 0.04,
+  "expression_variability": 0.03,
+  "frown_ratio": 0.1,
+  "fidget_events_per_min": 3,
+  "median_fixation_s": 1.5,
+  "max_fixation_s": 12,
+  "windows_in_range_ratio": 0.6,
+  "rate_drift": 0.18,
+  "fillers_per_min": 7,
+  "phrase_pitch_std_semitones": 2.2,
+  "emphasis_alignment": 0.25,
+  "boundary_pause_ratio": 0.4,
+  "intentional_pauses_per_min": 0.8,
+  "long_silence_count": 2,
+  "asr_confidence_mean": 0.8,
+  "sentence_end_volume_drop_db": 10,
+  "energy_retention": 0.75,
+  "self_deprecation_count": 2,
+  "voice_tremor": 0.4,
+  "centered_ratio": 0.8,
+  "llm_connection_score": 4,
+  "llm_opening_score": 3,
+  "llm_structure_score": 5,
+  "key_point_coverage": 0.4,
+  "llm_conclusion_score": 4,
+  "duration_deviation": 0.3
+ },
+ "human": {
+  "A1": 4,
+  "B3": 3,
+  "C1": 3,
+  "C2": 5,
+  "D2": 4,
+  "F2": 5
+ }
+}

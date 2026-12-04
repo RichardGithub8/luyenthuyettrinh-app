@@ -15,6 +15,7 @@
     "tests/**/*.ts",
     "src/domain/**/*.ts",
     "src/ai/core/**/*.ts",
-    "src/payments/core.ts"
+    "src/payments/core.ts",
+    "src/scoring/**/*.ts"
   ]
 }

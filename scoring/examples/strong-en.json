@@ -1,0 +1,999 @@
+{
+ "session_id": "strong-en",
+ "language": "en",
+ "mode": "presentation",
+ "context": "camera",
+ "duration_s": 60,
+ "speaking": [
+  {
+   "start": 0,
+   "end": 28
+  },
+  {
+   "start": 30,
+   "end": 58
+  }
+ ],
+ "gates": {
+  "person_detected_ratio": 0.98,
+  "snr_db": 28,
+  "has_script": true
+ },
+ "posture_frames": [
+  {
+   "t": 0,
+   "neck_ratio_drop": 0.05,
+   "shoulder_width_shrink": 0.02,
+   "shoulder_tilt_deg": 2,
+   "head_roll_deg": 3
+  },
+  {
+   "t": 0.5,
+   "neck_ratio_drop": 0.05,
+   "shoulder_width_shrink": 0.02,
+   "shoulder_tilt_deg": 2,
+   "head_roll_deg": 3
+  },
+  {
+   "t": 1,
+   "neck_ratio_drop": 0.05,
+   "shoulder_width_shrink": 0.02,
+   "shoulder_tilt_deg": 2,
+   "head_roll_deg": 3
+  },
+  {
+   "t": 1.5,
+   "neck_ratio_drop": 0.05,
+   "shoulder_width_shrink": 0.02,
+   "shoulder_tilt_deg": 2,
+   "head_roll_deg": 3
+  },
+  {
+   "t": 2,
+   "neck_ratio_drop": 0.05,
+   "shoulder_width_shrink": 0.02,
+   "shoulder_tilt_deg": 2,
+   "head_roll_deg": 3
+  },
+  {
+   "t": 2.5,
+   "neck_ratio_drop": 0.05,
+   "shoulder_width_shrink": 0.02,
+   "shoulder_tilt_deg": 2,
+   "head_roll_deg": 3
+  },
+  {
+   "t": 3,
+   "neck_ratio_drop": 0.05,
+   "shoulder_width_shrink": 0.02,
+   "shoulder_tilt_deg": 2,
+   "head_roll_deg": 3
+  },
+  {
+   "t": 3.5,
+   "neck_ratio_drop": 0.05,
+   "shoulder_width_shrink": 0.02,
+   "shoulder_tilt_deg": 2,
+   "head_roll_deg": 3
+  },
+  {
+   "t": 4,
+   "neck_ratio_drop": 0.05,
+   "shoulder_width_shrink": 0.02,
+   "shoulder_tilt_deg": 2,
+   "head_roll_deg": 3
+  },
+  {
+   "t": 4.5,
+   "neck_ratio_drop": 0.05,
+   "shoulder_width_shrink": 0.02,
+   "shoulder_tilt_deg": 2,
+   "head_roll_deg": 3
+  },
+  {
+   "t": 5,
+   "neck_ratio_drop": 0.05,
+   "shoulder_width_shrink": 0.02,
+   "shoulder_tilt_deg": 2,
+   "head_roll_deg": 3
+  },
+  {
+   "t": 5.5,
+   "neck_ratio_drop": 0.05,
+   "shoulder_width_shrink": 0.02,
+   "shoulder_tilt_deg": 2,
+   "head_roll_deg": 3
+  },
+  {
+   "t": 6,
+   "neck_ratio_drop": 0.05,
+   "shoulder_width_shrink": 0.02,
+   "shoulder_tilt_deg": 2,
+   "head_roll_deg": 3
+  },
+  {
+   "t": 6.5,
+   "neck_ratio_drop": 0.05,
+   "shoulder_width_shrink": 0.02,
+   "shoulder_tilt_deg": 2,
+   "head_roll_deg": 3
+  },
+  {
+   "t": 7,
+   "neck_ratio_drop": 0.05,
+   "shoulder_width_shrink": 0.02,
+   "shoulder_tilt_deg": 2,
+   "head_roll_deg": 3
+  },
+  {
+   "t": 7.5,
+   "neck_ratio_drop": 0.05,
+   "shoulder_width_shrink": 0.02,
+   "shoulder_tilt_deg": 2,
+   "head_roll_deg": 3
+  },
+  {
+   "t": 8,
+   "neck_ratio_drop": 0.05,
+   "shoulder_width_shrink": 0.02,
+   "shoulder_tilt_deg": 2,
+   "head_roll_deg": 3
+  },
+  {
+   "t": 8.5,
+   "neck_ratio_drop": 0.05,
+   "shoulder_width_shrink": 0.02,
+   "shoulder_tilt_deg": 2,
+   "head_roll_deg": 3
+  },
+  {
+   "t": 9,
+   "neck_ratio_drop": 0.05,
+   "shoulder_width_shrink": 0.02,
+   "shoulder_tilt_deg": 2,
+   "head_roll_deg": 3
+  },
+  {
+   "t": 9.5,
+   "neck_ratio_drop": 0.05,
+   "shoulder_width_shrink": 0.02,
+   "shoulder_tilt_deg": 2,
+   "head_roll_deg": 3
+  },
+  {
+   "t": 10,
+   "neck_ratio_drop": 0.05,
+   "shoulder_width_shrink": 0.02,
+   "shoulder_tilt_deg": 2,
+   "head_roll_deg": 3
+  },
+  {
+   "t": 10.5,
+   "neck_ratio_drop": 0.05,
+   "shoulder_width_shrink": 0.02,
+   "shoulder_tilt_deg": 2,
+   "head_roll_deg": 3
+  },
+  {
+   "t": 11,
+   "neck_ratio_drop": 0.05,
+   "shoulder_width_shrink": 0.02,
+   "shoulder_tilt_deg": 2,
+   "head_roll_deg": 3
+  },
+  {
+   "t": 11.5,
+   "neck_ratio_drop": 0.05,
+   "shoulder_width_shrink": 0.02,
+   "shoulder_tilt_deg": 2,
+   "head_roll_deg": 3
+  },
+  {
+   "t": 12,
+   "neck_ratio_drop": 0.05,
+   "shoulder_width_shrink": 0.02,
+   "shoulder_tilt_deg": 2,
+   "head_roll_deg": 3
+  },
+  {
+   "t": 12.5,
+   "neck_ratio_drop": 0.05,
+   "shoulder_width_shrink": 0.02,
+   "shoulder_tilt_deg": 2,
+   "head_roll_deg": 3
+  },
+  {
+   "t": 13,
+   "neck_ratio_drop": 0.05,
+   "shoulder_width_shrink": 0.02,
+   "shoulder_tilt_deg": 2,
+   "head_roll_deg": 3
+  },
+  {
+   "t": 13.5,
+   "neck_ratio_drop": 0.05,
+   "shoulder_width_shrink": 0.02,
+   "shoulder_tilt_deg": 2,
+   "head_roll_deg": 3
+  },
+  {
+   "t": 14,
+   "neck_ratio_drop": 0.05,
+   "shoulder_width_shrink": 0.02,
+   "shoulder_tilt_deg": 2,
+   "head_roll_deg": 3
+  },
+  {
+   "t": 14.5,
+   "neck_ratio_drop": 0.05,
+   "shoulder_width_shrink": 0.02,
+   "shoulder_tilt_deg": 2,
+   "head_roll_deg": 3
+  },
+  {
+   "t": 15,
+   "neck_ratio_drop": 0.05,
+   "shoulder_width_shrink": 0.02,
+   "shoulder_tilt_deg": 2,
+   "head_roll_deg": 3
+  },
+  {
+   "t": 15.5,
+   "neck_ratio_drop": 0.05,
+   "shoulder_width_shrink": 0.02,
+   "shoulder_tilt_deg": 2,
+   "head_roll_deg": 3
+  },
+  {
+   "t": 16,
+   "neck_ratio_drop": 0.05,
+   "shoulder_width_shrink": 0.02,
+   "shoulder_tilt_deg": 2,
+   "head_roll_deg": 3
+  },
+  {
+   "t": 16.5,
+   "neck_ratio_drop": 0.05,
+   "shoulder_width_shrink": 0.02,
+   "shoulder_tilt_deg": 2,
+   "head_roll_deg": 3
+  },
+  {
+   "t": 17,
+   "neck_ratio_drop": 0.05,
+   "shoulder_width_shrink": 0.02,
+   "shoulder_tilt_deg": 2,
+   "head_roll_deg": 3
+  },
+  {
+   "t": 17.5,
+   "neck_ratio_drop": 0.05,
+   "shoulder_width_shrink": 0.02,
+   "shoulder_tilt_deg": 2,
+   "head_roll_deg": 3
+  },
+  {
+   "t": 18,
+   "neck_ratio_drop": 0.05,
+   "shoulder_width_shrink": 0.02,
+   "shoulder_tilt_deg": 2,
+   "head_roll_deg": 3
+  },
+  {
+   "t": 18.5,
+   "neck_ratio_drop": 0.05,
+   "shoulder_width_shrink": 0.02,
+   "shoulder_tilt_deg": 2,
+   "head_roll_deg": 3
+  },
+  {
+   "t": 19,
+   "neck_ratio_drop": 0.05,
+   "shoulder_width_shrink": 0.02,
+   "shoulder_tilt_deg": 2,
+   "head_roll_deg": 3
+  },
+  {
+   "t": 19.5,
+   "neck_ratio_drop": 0.05,
+   "shoulder_width_shrink": 0.02,
+   "shoulder_tilt_deg": 2,
+   "head_roll_deg": 3
+  },
+  {
+   "t": 20,
+   "neck_ratio_drop": 0.05,
+   "shoulder_width_shrink": 0.02,
+   "shoulder_tilt_deg": 2,
+   "head_roll_deg": 14
+  },
+  {
+   "t": 20.5,
+   "neck_ratio_drop": 0.05,
+   "shoulder_width_shrink": 0.02,
+   "shoulder_tilt_deg": 2,
+   "head_roll_deg": 14
+  },
+  {
+   "t": 21,
+   "neck_ratio_drop": 0.05,
+   "shoulder_width_shrink": 0.02,
+   "shoulder_tilt_deg": 2,
+   "head_roll_deg": 14
+  },
+  {
+   "t": 21.5,
+   "neck_ratio_drop": 0.05,
+   "shoulder_width_shrink": 0.02,
+   "shoulder_tilt_deg": 2,
+   "head_roll_deg": 14
+  },
+  {
+   "t": 22,
+   "neck_ratio_drop": 0.05,
+   "shoulder_width_shrink": 0.02,
+   "shoulder_tilt_deg": 2,
+   "head_roll_deg": 14
+  },
+  {
+   "t": 22.5,
+   "neck_ratio_drop": 0.05,
+   "shoulder_width_shrink": 0.02,
+   "shoulder_tilt_deg": 2,
+   "head_roll_deg": 14
+  },
+  {
+   "t": 23,
+   "neck_ratio_drop": 0.05,
+   "shoulder_width_shrink": 0.02,
+   "shoulder_tilt_deg": 2,
+   "head_roll_deg": 3
+  },
+  {
+   "t": 23.5,
+   "neck_ratio_drop": 0.05,
+   "shoulder_width_shrink": 0.02,
+   "shoulder_tilt_deg": 2,
+   "head_roll_deg": 3
+  },
+  {
+   "t": 24,
+   "neck_ratio_drop": 0.05,
+   "shoulder_width_shrink": 0.02,
+   "shoulder_tilt_deg": 2,
+   "head_roll_deg": 3
+  },
+  {
+   "t": 24.5,
+   "neck_ratio_drop": 0.05,
+   "shoulder_width_shrink": 0.02,
+   "shoulder_tilt_deg": 2,
+   "head_roll_deg": 3
+  },
+  {
+   "t": 25,
+   "neck_ratio_drop": 0.05,
+   "shoulder_width_shrink": 0.02,
+   "shoulder_tilt_deg": 2,
+   "head_roll_deg": 3
+  },
+  {
+   "t": 25.5,
+   "neck_ratio_drop": 0.05,
+   "shoulder_width_shrink": 0.02,
+   "shoulder_tilt_deg": 2,
+   "head_roll_deg": 3
+  },
+  {
+   "t": 26,
+   "neck_ratio_drop": 0.05,
+   "shoulder_width_shrink": 0.02,
+   "shoulder_tilt_deg": 2,
+   "head_roll_deg": 3
+  },
+  {
+   "t": 26.5,
+   "neck_ratio_drop": 0.05,
+   "shoulder_width_shrink": 0.02,
+   "shoulder_tilt_deg": 2,
+   "head_roll_deg": 3
+  },
+  {
+   "t": 27,
+   "neck_ratio_drop": 0.05,
+   "shoulder_width_shrink": 0.02,
+   "shoulder_tilt_deg": 2,
+   "head_roll_deg": 3
+  },
+  {
+   "t": 27.5,
+   "neck_ratio_drop": 0.05,
+   "shoulder_width_shrink": 0.02,
+   "shoulder_tilt_deg": 2,
+   "head_roll_deg": 3
+  },
+  {
+   "t": 28,
+   "neck_ratio_drop": 0.05,
+   "shoulder_width_shrink": 0.02,
+   "shoulder_tilt_deg": 2,
+   "head_roll_deg": 3
+  },
+  {
+   "t": 28.5,
+   "neck_ratio_drop": 0.05,
+   "shoulder_width_shrink": 0.02,
+   "shoulder_tilt_deg": 2,
+   "head_roll_deg": 3
+  },
+  {
+   "t": 29,
+   "neck_ratio_drop": 0.05,
+   "shoulder_width_shrink": 0.02,
+   "shoulder_tilt_deg": 2,
+   "head_roll_deg": 3
+  },
+  {
+   "t": 29.5,
+   "neck_ratio_drop": 0.05,
+   "shoulder_width_shrink": 0.02,
+   "shoulder_tilt_deg": 2,
+   "head_roll_deg": 3
+  },
+  {
+   "t": 30,
+   "neck_ratio_drop": 0.05,
+   "shoulder_width_shrink": 0.02,
+   "shoulder_tilt_deg": 2,
+   "head_roll_deg": 3
+  },
+  {
+   "t": 30.5,
+   "neck_ratio_drop": 0.05,
+   "shoulder_width_shrink": 0.02,
+   "shoulder_tilt_deg": 2,
+   "head_roll_deg": 3
+  },
+  {
+   "t": 31,
+   "neck_ratio_drop": 0.05,
+   "shoulder_width_shrink": 0.02,
+   "shoulder_tilt_deg": 2,
+   "head_roll_deg": 3
+  },
+  {
+   "t": 31.5,
+   "neck_ratio_drop": 0.05,
+   "shoulder_width_shrink": 0.02,
+   "shoulder_tilt_deg": 2,
+   "head_roll_deg": 3
+  },
+  {
+   "t": 32,
+   "neck_ratio_drop": 0.05,
+   "shoulder_width_shrink": 0.02,
+   "shoulder_tilt_deg": 2,
+   "head_roll_deg": 3
+  },
+  {
+   "t": 32.5,
+   "neck_ratio_drop": 0.05,
+   "shoulder_width_shrink": 0.02,
+   "shoulder_tilt_deg": 2,
+   "head_roll_deg": 3
+  },
+  {
+   "t": 33,
+   "neck_ratio_drop": 0.05,
+   "shoulder_width_shrink": 0.02,
+   "shoulder_tilt_deg": 2,
+   "head_roll_deg": 3
+  },
+  {
+   "t": 33.5,
+   "neck_ratio_drop": 0.05,
+   "shoulder_width_shrink": 0.02,
+   "shoulder_tilt_deg": 2,
+   "head_roll_deg": 3
+  },
+  {
+   "t": 34,
+   "neck_ratio_drop": 0.05,
+   "shoulder_width_shrink": 0.02,
+   "shoulder_tilt_deg": 2,
+   "head_roll_deg": 3
+  },
+  {
+   "t": 34.5,
+   "neck_ratio_drop": 0.05,
+   "shoulder_width_shrink": 0.02,
+   "shoulder_tilt_deg": 2,
+   "head_roll_deg": 3
+  },
+  {
+   "t": 35,
+   "neck_ratio_drop": 0.05,
+   "shoulder_width_shrink": 0.02,
+   "shoulder_tilt_deg": 2,
+   "head_roll_deg": 3
+  },
+  {
+   "t": 35.5,
+   "neck_ratio_drop": 0.05,
+   "shoulder_width_shrink": 0.02,
+   "shoulder_tilt_deg": 2,
+   "head_roll_deg": 3
+  },
+  {
+   "t": 36,
+   "neck_ratio_drop": 0.05,
+   "shoulder_width_shrink": 0.02,
+   "shoulder_tilt_deg": 2,
+   "head_roll_deg": 3
+  },
+  {
+   "t": 36.5,
+   "neck_ratio_drop": 0.05,
+   "shoulder_width_shrink": 0.02,
+   "shoulder_tilt_deg": 2,
+   "head_roll_deg": 3
+  },
+  {
+   "t": 37,
+   "neck_ratio_drop": 0.05,
+   "shoulder_width_shrink": 0.02,
+   "shoulder_tilt_deg": 2,
+   "head_roll_deg": 3
+  },
+  {
+   "t": 37.5,
+   "neck_ratio_drop": 0.05,
+   "shoulder_width_shrink": 0.02,
+   "shoulder_tilt_deg": 2,
+   "head_roll_deg": 3
+  },
+  {
+   "t": 38,
+   "neck_ratio_drop": 0.05,
+   "shoulder_width_shrink": 0.02,
+   "shoulder_tilt_deg": 2,
+   "head_roll_deg": 3
+  },
+  {
+   "t": 38.5,
+   "neck_ratio_drop": 0.05,
+   "shoulder_width_shrink": 0.02,
+   "shoulder_tilt_deg": 2,
+   "head_roll_deg": 3
+  },
+  {
+   "t": 39,
+   "neck_ratio_drop": 0.05,
+   "shoulder_width_shrink": 0.02,
+   "shoulder_tilt_deg": 2,
+   "head_roll_deg": 3
+  },
+  {
+   "t": 39.5,
+   "neck_ratio_drop": 0.05,
+   "shoulder_width_shrink": 0.02,
+   "shoulder_tilt_deg": 2,
+   "head_roll_deg": 3
+  },
+  {
+   "t": 40,
+   "neck_ratio_drop": 0.05,
+   "shoulder_width_shrink": 0.02,
+   "shoulder_tilt_deg": 2,
+   "head_roll_deg": 3
+  },
+  {
+   "t": 40.5,
+   "neck_ratio_drop": 0.05,
+   "shoulder_width_shrink": 0.02,
+   "shoulder_tilt_deg": 2,
+   "head_roll_deg": 3
+  },
+  {
+   "t": 41,
+   "neck_ratio_drop": 0.05,
+   "shoulder_width_shrink": 0.02,
+   "shoulder_tilt_deg": 2,
+   "head_roll_deg": 3
+  },
+  {
+   "t": 41.5,
+   "neck_ratio_drop": 0.05,
+   "shoulder_width_shrink": 0.02,
+   "shoulder_tilt_deg": 2,
+   "head_roll_deg": 3
+  },
+  {
+   "t": 42,
+   "neck_ratio_drop": 0.05,
+   "shoulder_width_shrink": 0.02,
+   "shoulder_tilt_deg": 2,
+   "head_roll_deg": 3
+  },
+  {
+   "t": 42.5,
+   "neck_ratio_drop": 0.05,
+   "shoulder_width_shrink": 0.02,
+   "shoulder_tilt_deg": 2,
+   "head_roll_deg": 3
+  },
+  {
+   "t": 43,
+   "neck_ratio_drop": 0.05,
+   "shoulder_width_shrink": 0.02,
+   "shoulder_tilt_deg": 2,
+   "head_roll_deg": 3
+  },
+  {
+   "t": 43.5,
+   "neck_ratio_drop": 0.05,
+   "shoulder_width_shrink": 0.02,
+   "shoulder_tilt_deg": 2,
+   "head_roll_deg": 3
+  },
+  {
+   "t": 44,
+   "neck_ratio_drop": 0.05,
+   "shoulder_width_shrink": 0.02,
+   "shoulder_tilt_deg": 2,
+   "head_roll_deg": 3
+  },
+  {
+   "t": 44.5,
+   "neck_ratio_drop": 0.05,
+   "shoulder_width_shrink": 0.02,
+   "shoulder_tilt_deg": 2,
+   "head_roll_deg": 3
+  },
+  {
+   "t": 45,
+   "neck_ratio_drop": 0.05,
+   "shoulder_width_shrink": 0.02,
+   "shoulder_tilt_deg": 2,
+   "head_roll_deg": 3
+  },
+  {
+   "t": 45.5,
+   "neck_ratio_drop": 0.05,
+   "shoulder_width_shrink": 0.02,
+   "shoulder_tilt_deg": 2,
+   "head_roll_deg": 3
+  },
+  {
+   "t": 46,
+   "neck_ratio_drop": 0.05,
+   "shoulder_width_shrink": 0.02,
+   "shoulder_tilt_deg": 2,
+   "head_roll_deg": 3
+  },
+  {
+   "t": 46.5,
+   "neck_ratio_drop": 0.05,
+   "shoulder_width_shrink": 0.02,
+   "shoulder_tilt_deg": 2,
+   "head_roll_deg": 3
+  },
+  {
+   "t": 47,
+   "neck_ratio_drop": 0.05,
+   "shoulder_width_shrink": 0.02,
+   "shoulder_tilt_deg": 2,
+   "head_roll_deg": 3
+  },
+  {
+   "t": 47.5,
+   "neck_ratio_drop": 0.05,
+   "shoulder_width_shrink": 0.02,
+   "shoulder_tilt_deg": 2,
+   "head_roll_deg": 3
+  },
+  {
+   "t": 48,
+   "neck_ratio_drop": 0.05,
+   "shoulder_width_shrink": 0.02,
+   "shoulder_tilt_deg": 2,
+   "head_roll_deg": 3
+  },
+  {
+   "t": 48.5,
+   "neck_ratio_drop": 0.05,
+   "shoulder_width_shrink": 0.02,
+   "shoulder_tilt_deg": 2,
+   "head_roll_deg": 3
+  },
+  {
+   "t": 49,
+   "neck_ratio_drop": 0.05,
+   "shoulder_width_shrink": 0.02,
+   "shoulder_tilt_deg": 2,
+   "head_roll_deg": 3
+  },
+  {
+   "t": 49.5,
+   "neck_ratio_drop": 0.05,
+   "shoulder_width_shrink": 0.02,
+   "shoulder_tilt_deg": 2,
+   "head_roll_deg": 3
+  },
+  {
+   "t": 50,
+   "neck_ratio_drop": 0.05,
+   "shoulder_width_shrink": 0.02,
+   "shoulder_tilt_deg": 2,
+   "head_roll_deg": 3
+  },
+  {
+   "t": 50.5,
+   "neck_ratio_drop": 0.05,
+   "shoulder_width_shrink": 0.02,
+   "shoulder_tilt_deg": 2,
+   "head_roll_deg": 3
+  },
+  {
+   "t": 51,
+   "neck_ratio_drop": 0.05,
+   "shoulder_width_shrink": 0.02,
+   "shoulder_tilt_deg": 2,
+   "head_roll_deg": 3
+  },
+  {
+   "t": 51.5,
+   "neck_ratio_drop": 0.05,
+   "shoulder_width_shrink": 0.02,
+   "shoulder_tilt_deg": 2,
+   "head_roll_deg": 3
+  },
+  {
+   "t": 52,
+   "neck_ratio_drop": 0.05,
+   "shoulder_width_shrink": 0.02,
+   "shoulder_tilt_deg": 2,
+   "head_roll_deg": 3
+  },
+  {
+   "t": 52.5,
+   "neck_ratio_drop": 0.05,
+   "shoulder_width_shrink": 0.02,
+   "shoulder_tilt_deg": 2,
+   "head_roll_deg": 3
+  },
+  {
+   "t": 53,
+   "neck_ratio_drop": 0.05,
+   "shoulder_width_shrink": 0.02,
+   "shoulder_tilt_deg": 2,
+   "head_roll_deg": 3
+  },
+  {
+   "t": 53.5,
+   "neck_ratio_drop": 0.05,
+   "shoulder_width_shrink": 0.02,
+   "shoulder_tilt_deg": 2,
+   "head_roll_deg": 3
+  },
+  {
+   "t": 54,
+   "neck_ratio_drop": 0.05,
+   "shoulder_width_shrink": 0.02,
+   "shoulder_tilt_deg": 2,
+   "head_roll_deg": 3
+  },
+  {
+   "t": 54.5,
+   "neck_ratio_drop": 0.05,
+   "shoulder_width_shrink": 0.02,
+   "shoulder_tilt_deg": 2,
+   "head_roll_deg": 3
+  },
+  {
+   "t": 55,
+   "neck_ratio_drop": 0.05,
+   "shoulder_width_shrink": 0.02,
+   "shoulder_tilt_deg": 2,
+   "head_roll_deg": 3
+  },
+  {
+   "t": 55.5,
+   "neck_ratio_drop": 0.05,
+   "shoulder_width_shrink": 0.02,
+   "shoulder_tilt_deg": 2,
+   "head_roll_deg": 3
+  },
+  {
+   "t": 56,
+   "neck_ratio_drop": 0.05,
+   "shoulder_width_shrink": 0.02,
+   "shoulder_tilt_deg": 2,
+   "head_roll_deg": 3
+  },
+  {
+   "t": 56.5,
+   "neck_ratio_drop": 0.05,
+   "shoulder_width_shrink": 0.02,
+   "shoulder_tilt_deg": 2,
+   "head_roll_deg": 3
+  },
+  {
+   "t": 57,
+   "neck_ratio_drop": 0.05,
+   "shoulder_width_shrink": 0.02,
+   "shoulder_tilt_deg": 2,
+   "head_roll_deg": 3
+  },
+  {
+   "t": 57.5,
+   "neck_ratio_drop": 0.05,
+   "shoulder_width_shrink": 0.02,
+   "shoulder_tilt_deg": 2,
+   "head_roll_deg": 3
+  },
+  {
+   "t": 58,
+   "neck_ratio_drop": 0.05,
+   "shoulder_width_shrink": 0.02,
+   "shoulder_tilt_deg": 2,
+   "head_roll_deg": 3
+  },
+  {
+   "t": 58.5,
+   "neck_ratio_drop": 0.05,
+   "shoulder_width_shrink": 0.02,
+   "shoulder_tilt_deg": 2,
+   "head_roll_deg": 3
+  },
+  {
+   "t": 59,
+   "neck_ratio_drop": 0.05,
+   "shoulder_width_shrink": 0.02,
+   "shoulder_tilt_deg": 2,
+   "head_roll_deg": 3
+  },
+  {
+   "t": 59.5,
+   "neck_ratio_drop": 0.05,
+   "shoulder_width_shrink": 0.02,
+   "shoulder_tilt_deg": 2,
+   "head_roll_deg": 3
+  }
+ ],
+ "sway_windows": [
+  {
+   "start": 0,
+   "end": 4,
+   "amplitude": 0.08
+  },
+  {
+   "start": 4,
+   "end": 8,
+   "amplitude": 0.08
+  },
+  {
+   "start": 8,
+   "end": 12,
+   "amplitude": 0.08
+  },
+  {
+   "start": 12,
+   "end": 16,
+   "amplitude": 0.08
+  },
+  {
+   "start": 16,
+   "end": 20,
+   "amplitude": 0.08
+  },
+  {
+   "start": 20,
+   "end": 24,
+   "amplitude": 0.08
+  },
+  {
+   "start": 24,
+   "end": 28,
+   "amplitude": 0.08
+  },
+  {
+   "start": 28,
+   "end": 32,
+   "amplitude": 0.08
+  },
+  {
+   "start": 32,
+   "end": 36,
+   "amplitude": 0.08
+  },
+  {
+   "start": 36,
+   "end": 40,
+   "amplitude": 0.08
+  },
+  {
+   "start": 40,
+   "end": 44,
+   "amplitude": 0.08
+  },
+  {
+   "start": 44,
+   "end": 48,
+   "amplitude": 0.08
+  },
+  {
+   "start": 48,
+   "end": 52,
+   "amplitude": 0.08
+  },
+  {
+   "start": 52,
+   "end": 56,
+   "amplitude": 0.08
+  },
+  {
+   "start": 56,
+   "end": 60,
+   "amplitude": 0.08
+  }
+ ],
+ "states": {
+  "arms_crossed": []
+ },
+ "gaze": [
+  {
+   "start": 0,
+   "end": 20,
+   "zone": "audience_or_camera"
+  },
+  {
+   "start": 20,
+   "end": 21,
+   "zone": "down"
+  },
+  {
+   "start": 21,
+   "end": 60,
+   "zone": "audience_or_camera"
+  }
+ ],
+ "metrics": {
+  "shrugs_per_min": 0.5,
+  "active_gesture_ratio": 0.45,
+  "gesture_speech_sync": 0.55,
+  "gesture_variety": 4,
+  "smile_ratio": 0.2,
+  "frown_ratio": 0.02,
+  "fidget_events_per_min": 0.5,
+  "median_fixation_s": 3.2,
+  "max_fixation_s": 6.5,
+  "windows_in_range_ratio": 0.85,
+  "rate_drift": 0.06,
+  "fillers_per_min": 2,
+  "phrase_pitch_std_semitones": 3.4,
+  "emphasis_alignment": 0.6,
+  "boundary_pause_ratio": 0.7,
+  "intentional_pauses_per_min": 2.5,
+  "long_silence_count": 0,
+  "asr_confidence_mean": 0.93,
+  "sentence_end_volume_drop_db": 4,
+  "energy_retention": 0.95,
+  "self_deprecation_count": 0,
+  "centered_ratio": 0.95,
+  "llm_connection_score": 8,
+  "llm_opening_score": 7,
+  "llm_structure_score": 8,
+  "key_point_coverage": 0.9,
+  "llm_conclusion_score": 7,
+  "duration_deviation": 0.05
+ },
+ "human": {
+  "A1": 9,
+  "A2": 8,
+  "A3": 9,
+  "C1": 9,
+  "D2": 9,
+  "F1": 7
+ }
+}

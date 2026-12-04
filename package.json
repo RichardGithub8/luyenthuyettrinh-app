@@ -13,7 +13,8 @@
     "db:types": "supabase gen types typescript --local > src/types/database.generated.ts",
     "test": "rm -rf .test-dist && tsc -p tsconfig.test.json && node --test .test-dist/tests/*.test.js",
     "train:body": "node --no-warnings trainer/body/run.ts",
-    "typecheck:trainer": "tsc -p tsconfig.trainer.json"
+    "typecheck:trainer": "tsc -p tsconfig.trainer.json",
+    "score:batch": "node --no-warnings scoring/batch.ts"
   },
   "dependencies": {
     "@mediapipe/tasks-vision": "^1.1.1",
@@ -24,6 +25,7 @@
     "react": "19.1.0",
     "react-dom": "19.1.0",
     "server-only": "0.0.1",
+    "yaml": "^2.9.1",
     "zod": "4.6.7"
   },
   "devDependencies": {
