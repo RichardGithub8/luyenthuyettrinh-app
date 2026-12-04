@@ -5,7 +5,8 @@
  *   1. Derive `% time in state` metrics from state timelines (explicit metric values win).
  *   2. Gates (Section 6): person detection → groups not scored; context → criteria dropped; low SNR → criteria
  *      skipped without penalty; no script → script-only metrics dropped.
- *   3. Metric scores (4.1). A metric is unavailable when a threshold or required param is TBD for the language,
+ *   3. A criterion whose required param is TBD for the language is skipped. Metric scores (4.1): a metric is
+ *      unavailable when a threshold or required param is TBD for the language,
  *      or the value is missing. Criterion score = renormalised weighted mean of the available metrics (4.2).
  *   4. Mode weights (4.3), then redistribution of unavailable criteria (4.4): camera-context drops go to the
  *      configured receiver, others proportionally to the scored criteria of the same group.
@@ -53,6 +54,7 @@ export function scoreSession(input: ScoringInput, cfg: ScoringConfig): Report {
     else if (c.contexts && !c.contexts.includes(input.context)) reason = 'context';
     else if (input.context === 'camera' && (g.camera_context_drops ?? []).includes(id)) reason = 'context';
     else if (lowSnr && (g.low_snr_unavailable ?? []).includes(id)) reason = 'low_snr';
+    else if ((c.requires ?? []).some((p) => resolveParam(c, p, lang, cfg.languages) == null)) reason = 'tbd';
 
     const metrics: Record<string, MetricResult> = {};
     for (const m of c.metrics) {

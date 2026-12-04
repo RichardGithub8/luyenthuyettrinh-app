@@ -24,6 +24,8 @@ export interface CriterionDef {
   group: string;
   weight: number;
   signals?: string[];
+  /** Criterion params this criterion needs; the whole criterion is unavailable while any of them is TBD for the language. */
+  requires?: string[];
   /** Contexts where the criterion applies (absent = all). */
   contexts?: string[];
   /** Fault-state definitions, e.g. `slouching_if_any: { neck_ratio_drop: 0.2 }` or `closed_if_any: [arms_crossed]`. */
@@ -116,7 +118,7 @@ export interface ScoringInput extends StateInputs {
 
 export type MetricStatus = 'scored' | 'unavailable';
 export type MetricReason = 'tbd' | 'missing' | 'no_user_script' | 'criterion_unavailable';
-export type CriterionReason = 'all_metrics_unavailable' | 'context' | 'group_gate' | 'low_snr';
+export type CriterionReason = 'all_metrics_unavailable' | 'context' | 'group_gate' | 'low_snr' | 'tbd';
 
 export interface MetricResult { value: number | null; score: number | null; status: MetricStatus; reason?: MetricReason; weight: number }
 

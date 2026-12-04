@@ -9,7 +9,8 @@
 #                  linear between the good edge and the bad edge on each side
 # A criterion's score (0-10) = weighted mean of its metric scores (metric weights sum to 1).
 # "TBD" = must be measured from the tuning video set before use; treat the metric as unavailable until set.
-# A metric with `requires: [param]` is also unavailable while that criterion param is TBD for the session language.
+# `requires: [param]` on a metric skips that metric, and on a criterion skips the whole criterion (weight goes to
+# the rest of the group), while that criterion param is TBD for the session language.
 
 version: "0.1"
 
@@ -181,6 +182,7 @@ criteria:
     group: D_voice
     weight: 5
     signals: [transcript]
+    requires: [acceptable_rate]      # whole criterion skipped while acceptable_rate[lang] is TBD (pace drift alone is misleading)
     params:
       window_s: 30
       exclude_pauses_longer_than_s: 2.0
@@ -188,7 +190,7 @@ criteria:
         en: [120, 170]               # words per minute
         vi: TBD                      # syllables per minute; initial guess [150, 190], must be measured
     metrics:
-      - { id: windows_in_range_ratio, type: higher_better, good: 0.80, bad: 0.50, weight: 0.7, requires: [acceptable_rate] }   # unavailable while acceptable_rate[lang] is TBD
+      - { id: windows_in_range_ratio, type: higher_better, good: 0.80, bad: 0.50, weight: 0.7 }
       - { id: rate_drift,             type: lower_better,  good: 0.10, bad: 0.25, weight: 0.3 }   # |2nd half - 1st half| / 1st half
 
   D2:

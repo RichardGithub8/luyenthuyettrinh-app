@@ -106,6 +106,7 @@ export function validateConfig(cfg: ScoringConfig): string[] {
     if (!cfg.groups[c.group]) issues.push(`${at}: unknown group "${c.group}"`);
     if (!isNum(c.weight) || c.weight <= 0) issues.push(`${at}: weight must be a positive number`);
     else { perGroup[c.group] = (perGroup[c.group] ?? 0) + c.weight; criteriaTotal += c.weight; }
+    for (const p of c.requires ?? []) if (!(c.params && p in c.params)) issues.push(`${at}: requires unknown param "${p}"`);
     for (const ctx of c.contexts ?? []) if (!cfg.contexts.includes(ctx)) issues.push(`${at}: unknown context "${ctx}"`);
     if (!c.metrics.length) { issues.push(`${at}: has no metrics`); continue; }
     const ids = new Set<string>();

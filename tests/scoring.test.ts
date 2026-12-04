@@ -397,13 +397,30 @@ describe('TBD thresholds', () => {
     assert.equal(vi.score, 10);
   });
 
-  test('D1 windows_in_range_ratio is unavailable in Vietnamese while acceptable_rate.vi is TBD (requires)', () => {
-    const m = { ...perfectMetrics(cfg, 'vi'), windows_in_range_ratio: 0.1, rate_drift: 0.10 };
-    const d1 = scoreSession(input({ language: 'vi', metrics: m }), cfg).criteria.D1!;
-    assert.equal(d1.metrics.windows_in_range_ratio!.reason, 'tbd');
-    assert.equal(d1.metrics.rate_drift!.weight, 1);
-    assert.equal(d1.score, 10);
-    assert.equal(scoreSession(input({ language: 'en', metrics: { ...perfectMetrics(cfg, 'en'), windows_in_range_ratio: 0.5 } }), cfg).criteria.D1!.metrics.windows_in_range_ratio!.score, 0);
+  test('D1 is skipped as a whole in Vietnamese while acceptable_rate.vi is TBD; weight stays in group D', () => {
+    const m = { ...perfectMetrics(cfg, 'vi'), windows_in_range_ratio: 1, rate_drift: 0 };
+    const r = scoreSession(input({ language: 'vi', metrics: m }), cfg);
+    const d1 = r.criteria.D1!;
+    assert.equal(d1.status, 'unavailable');
+    assert.equal(d1.reason, 'tbd');
+    assert.equal(d1.score, null);
+    assert.equal(d1.metrics.rate_drift!.value, 0); // raw value kept for tuning
+    near(r.criteria.D2!.weight, 6 + 5 * 6 / 20, 1e-4);
+    near(['D2', 'D3', 'D4', 'D5'].reduce((a, id) => a + r.criteria[id]!.weight, 0), 25, 1e-3);
+    assert.equal(r.groups.D_voice!.status, 'scored');
+    assert.equal(r.total, 100);
+    assert.equal(r.partial, false);
+  });
+
+  test('D1 is still scored in English', () => {
+    const d1 = scoreSession(input({ language: 'en', metrics: { ...perfectMetrics(cfg, 'en'), windows_in_range_ratio: 0.5 } }), cfg).criteria.D1!;
+    assert.equal(d1.status, 'scored');
+    assert.equal(d1.metrics.windows_in_range_ratio!.score, 0);
+    near(d1.score!, 3);
+  });
+
+  test('criterion-level requires is validated', () => {
+    assert.match(issuesOf((r) => { r.criteria.D1.requires = ['nope']; }).join('\n'), /criterion D1: requires unknown param "nope"/);
   });
 
   test('a fully TBD criterion becomes unavailable and its weight stays in the group', () => {
@@ -421,7 +438,9 @@ describe('TBD thresholds', () => {
     assert.equal(b2.metrics.expression_variability!.score, 5);
     near(b2.score!, (10 * 0.4 + 5 * 0.4 + 10 * 0.2));
     const vi = variant((r) => { r.criteria.D1.params.acceptable_rate.vi = [150, 190]; });
-    assert.equal(scoreSession(input({ language: 'vi', metrics: perfectMetrics(cfg, 'vi') }), vi).criteria.D1!.metrics.windows_in_range_ratio!.status, 'scored');
+    const d1 = scoreSession(input({ language: 'vi', metrics: perfectMetrics(cfg, 'vi') }), vi).criteria.D1!;
+    assert.equal(d1.status, 'scored');
+    assert.equal(d1.weight, 5);
   });
 
   test('TBD never distorts a perfect score in any language', () => {
