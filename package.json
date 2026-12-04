@@ -14,7 +14,9 @@
     "test": "rm -rf .test-dist && tsc -p tsconfig.test.json && node --test .test-dist/tests/*.test.js",
     "train:body": "node --no-warnings trainer/body/run.ts",
     "typecheck:trainer": "tsc -p tsconfig.trainer.json",
-    "score:batch": "node --no-warnings scoring/batch.ts"
+    "score:batch": "node --no-warnings scoring/batch.ts",
+    "scoring:embed": "node scripts/embed-scoring-config.mjs",
+    "prebuild": "npm run scoring:embed"
   },
   "dependencies": {
     "@mediapipe/tasks-vision": "^1.1.1",

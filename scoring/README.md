@@ -48,3 +48,15 @@ npm run score:batch -- scoring/examples --modes all --out scores.csv --reports r
 Each input file can be one `.json` input, a `.json` array, or `.jsonl`. The output has one row per (clip, mode), with every group, criterion and metric (value, score, status). If inputs carry `human` ratings, it adds `<criterion>.human` and `.diff` columns.
 
 `--config other.yaml` scores against a candidate config. An invalid config is rejected with every problem listed.
+
+## In the analysis pipeline
+
+For audio and video sessions, `runAnalysis` (`src/ai/pipeline.ts`) saves a rubric report at `analysis_results.feedback.rubric`. It sits next to the existing report; `overall_score` is unchanged.
+
+- **Config:** the YAML is embedded at build time (`npm run scoring:embed`, run automatically before `next build`). A test fails if the embedded copy is out of date. After editing the YAML, run `npm run scoring:embed` and commit both files.
+- **Measured inputs:** `src/ai/core/rubric-input.ts`. Anything not measured is left missing, never faked:
+  - transcript: D1, D2, D4, F4;
+  - browser MediaPipe: C1, B2, and B1 as a proxy;
+  - LLM (Section 7 rubric, two runs at temperature 0, averaged): E3, F1, F2, F3, and the E1 self-deprecation count.
+- **`feedback.rubric.meta`** lists the proxies used, the goal→mode mapping (interview → presentation weights), the speaking-rate windows, and the LLM item scores and suggestions.
+- **Failures:** if the rubric step fails, it is logged as a `rubric` warning event and the analysis still completes.
