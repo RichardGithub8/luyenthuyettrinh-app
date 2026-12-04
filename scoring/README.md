@@ -30,7 +30,10 @@ The other optional fields are `gates` (`person_detected_ratio`, `snr_db`, `has_s
 
 A metric is skipped (status `unavailable`, reason `tbd`) and its weight renormalised inside the criterion when:
 - any of its thresholds is `TBD` for the session language, or
-- a param listed in its `requires` is `TBD` (e.g. D1 in Vietnamese).
+- a param listed in its `requires` is `TBD`.
+
+A criterion with `requires` is skipped as a whole while that param is `TBD`. D1 (speaking rate) is skipped in Vietnamese
+until `acceptable_rate.vi` is measured: pace drift alone would give a steady but far-too-fast speaker 10/10.
 
 The raw value is still kept in the report and the CSV.
 
