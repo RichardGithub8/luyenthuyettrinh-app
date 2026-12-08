@@ -27,9 +27,12 @@ const Moment = z.object({
 });
 const Unclear = z.object({ seg: z.number().int().min(0), heard: z.string().min(1).max(80), likely: z.string().min(1).max(80) });
 const Priority = z.object({ title: z.string().min(1).max(140), why: z.string().max(400), drill: z.string().max(400) });
+/** v3: short per-dimension notes (summary + strengths) for the four-dimension report. Optional so v2 replies still parse. */
+const DimNote = z.object({ summary: z.string().max(400).default(''), strengths: z.array(z.string().max(240)).max(3).default([]) });
 export const SpeechScoringSchema = z.object({
   ...Common, criteria: z.object({ content: Criterion, structure: Criterion, relevance: Criterion }),
-  moments: z.array(Moment).max(6).default([]), unclear_words: z.array(Unclear).max(6).default([]), priority: Priority.nullable().optional(),
+  moments: z.array(Moment).max(10).default([]), unclear_words: z.array(Unclear).max(6).default([]), priority: Priority.nullable().optional(),
+  dimension_notes: z.object({ content: DimNote, fluency: DimNote, delivery: DimNote, body: DimNote }).partial().nullable().optional(),
 });
 export const ScriptScoringSchema = z.object({ ...Common, priority: Priority.nullable().optional(), criteria: z.object({ content: Criterion, structure: Criterion, relevance: Criterion, opening: Criterion, closing: Criterion }) });
 export type SpeechScoring = z.infer<typeof SpeechScoringSchema>;

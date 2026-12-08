@@ -85,8 +85,12 @@ test('toàn bộ đường xử lý bài nói với STT + LLM mô phỏng', () =
   assert.ok(m.wpmAvg > 110 && m.wpmAvg < 160, `wpm ${m.wpmAvg}`);
   const llm = parseLlmJson(JSON.stringify(mockSpeechScoring({ transcript: tr, title: 'Gọi vốn ứng dụng đặt sân', uiLang: 'vi', persona })), SpeechScoringSchema);
   const r = buildSpeechReport({ goal: 'pitching', uiLang: 'vi', transcript: tr, metrics: m, body: null, llm: groundIssues(llm, tr.text, tr.segments) });
-  assert.ok(r.overall >= 40 && r.overall <= 95);
+  assert.ok(r.overall != null && r.overall >= 40 && r.overall <= 95);
   assert.equal(r.criteria.body, null);
+  assert.equal(r.criteria.dim_body, null, 'audio only: body dimension unavailable');
+  assert.equal(r.feedback.report_version, 3);
+  assert.equal(r.feedback.dimensions.body.status, 'unavailable');
+  assert.deepEqual(Object.keys(r.feedback.overall.weights).sort(), ['content', 'delivery', 'fluency']);
   assert.ok(r.feedback.issues.length >= 1 && r.feedback.issues.every((i) => i.quote === null || tr.text.includes(i.quote!)));
   assert.equal(r.feedback.audience_questions.length, 3);
 });
