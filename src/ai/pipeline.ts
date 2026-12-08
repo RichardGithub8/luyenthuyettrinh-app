@@ -10,7 +10,9 @@ import { speechMetrics, scriptStats, segmentFacts } from '@/ai/core/metrics';
 import { BodyMetricsSchema, type BodyMetrics } from '@/ai/core/body';
 import { GOAL_TARGET_MIN } from '@/ai/core/rubric';
 import { SpeechScoringSchema, ScriptScoringSchema, groundIssues, groundMoments } from '@/ai/core/schema';
-import { buildSpeechMessages, buildScriptMessages, PROMPT_VERSION } from '@/ai/core/prompts/scoring.v2';
+import { buildScriptMessages, PROMPT_VERSION } from '@/ai/core/prompts/scoring.v2';
+import { buildSpeechMessagesV3, PROMPT_VERSION_V3 } from '@/ai/core/prompts/scoring.v3';
+import { cleanTranscript, fillerLists } from '@/ai/core/transcript-clean';
 import { buildSpeechReport, buildScriptReport } from '@/ai/core/report';
 import { mockSpeechScoring, mockScriptScoring } from '@/ai/core/mock';
 import { sttProvider } from '@/ai/providers/stt';
@@ -27,7 +29,7 @@ const MIN_WORDS = 10;
 const GOAL_NAME: Record<Goal, string> = { presentation: 'presentation', reporting: 'progress report', interview: 'job interview', pitching: 'investor pitch', debating: 'debate' };
 const pick = (j: Json | null | undefined, lang: Lang) => { const o = (j ?? {}) as Record<string, string>; return o[lang] ?? o.vi ?? ''; };
 
-type Outcome = { status: 'completed'; overall: number } | { status: 'skipped'; reason: string } | { status: 'blocked'; reason: 'over_free_duration' };
+type Outcome = { status: 'completed'; overall: number | null } | { status: 'skipped'; reason: string } | { status: 'blocked'; reason: 'over_free_duration' };
 
 /**
  * Phân tích một buổi luyện. Dùng chung cho Trigger.dev task và hàng đợi inline.
@@ -58,8 +60,8 @@ export async function runAnalysis(sessionId: string, opts: { runId?: string; att
   const persona: Persona = { name: p.name ?? 'Coach', role: pick(p.role ?? null, 'en') || 'speaking coach', focus: pick(p.focus ?? null, 'en') || 'clarity', questions: (p.questions ?? []).map((q) => pick(q, uiLang)) };
   const lessonTask = lesson ? pick(lesson.task, lang) : null;
   const llm = llmProvider();
-  let report: { overall: number; criteria: Record<string, number | null>; feedback: unknown; speechMetrics?: unknown; bodyMetrics?: unknown; transcript?: unknown };
-  let usage = { input: 0, cachedInput: 0, output: 0 }, llmModel = llm.model, sttModel: string | null = null, sttSec = 0;
+  let report: { overall: number | null; criteria: Record<string, number | null>; feedback: unknown; speechMetrics?: unknown; bodyMetrics?: unknown; transcript?: unknown };
+  let usage = { input: 0, cachedInput: 0, output: 0 }, llmModel = llm.model, sttModel: string | null = null, sttSec = 0, promptVersion = PROMPT_VERSION;
 
   if (item.kind === 'script') {
     const text = item.script_text ?? '';
@@ -98,6 +100,8 @@ export async function runAnalysis(sessionId: string, opts: { runId?: string; att
 
     // 3. Chỉ số đo bằng code + ngôn ngữ cơ thể từ MediaPipe (trình duyệt gửi lên trước).
     const metrics = speechMetrics(transcript, lang);
+    // Raw transcript (fillers kept) drives fluency/delivery; the clean copy (same timing) is what the content judge reads.
+    const fillers = fillerLists(lang), clean = cleanTranscript(transcript, fillers);
     let body: BodyMetrics | null = null;
     if (item.kind === 'video') {
       await setStatus(db, s.id, 'analyzing_body');
@@ -118,20 +122,24 @@ export async function runAnalysis(sessionId: string, opts: { runId?: string; att
       : Promise.resolve(null);
     const scored = llm.name === 'mock'
       ? { data: mockSpeechScoring({ transcript, title: s.title, uiLang, persona }), usage, model: llm.model }
-      : await scoreWithRepair(llm, buildSpeechMessages({ goalName: GOAL_NAME[goal], persona, title: s.title, lessonTask, uiLang, speechLang: lang, segments: transcript.segments, metrics, facts: segmentFacts(transcript, metrics), body }), SpeechScoringSchema);
-    usage = scored.usage; llmModel = scored.model;
-    report = buildSpeechReport({ goal, uiLang, transcript, metrics, body, llm: groundMoments(groundIssues(scored.data, transcript.text, transcript.segments), transcript.segments) });
+      : await scoreWithRepair(llm, buildSpeechMessagesV3({ goalName: GOAL_NAME[goal], persona, title: s.title, lessonTask, uiLang, speechLang: lang, segments: transcript.segments, cleanText: clean.segments.map((x) => x.text), metrics, facts: segmentFacts(transcript, metrics), body }), SpeechScoringSchema);
+    usage = scored.usage; llmModel = scored.model; promptVersion = PROMPT_VERSION_V3;
     const bc = await bodyJob;
     if (bc) {
       usage = { input: usage.input + bc.usage.input, cachedInput: usage.cachedInput + bc.usage.cachedInput, output: usage.output + bc.usage.output };
-      (report.feedback as Record<string, unknown>).body_coach = bc.data ? { ...bc.data, prompt_version: bc.promptVersion } : null;
       await ev.info('body_coach', bc.data ? 'done' : 'unusable reply', { issues: bc.issues.slice(0, 5), promptVersion: bc.promptVersion });
     }
     const rl = await rubricJob;
     if (rl) usage = { input: usage.input + rl.usage.input, cachedInput: usage.cachedInput + rl.usage.cachedInput, output: usage.output + rl.usage.output };
+    // Quotes in the v3 reply come from the clean text, so ground them against the clean segments (same timing as raw).
+    const grounded = groundMoments(groundIssues(scored.data, clean.text, clean.segments), clean.segments);
+    report = buildSpeechReport({ goal, uiLang, transcript, metrics, body, llm: grounded, isVideo: item.kind === 'video', fillers, clean, rubric: rl?.scores ?? null, coach: bc?.data ?? null });
+    const fb = report.feedback as Record<string, unknown> & { dimensions?: Record<string, { score: number | null; status: string }> };
+    if (bc) fb.body_coach = bc.data ? { ...bc.data, prompt_version: bc.promptVersion } : null;
+    await ev.info('dimensions', `overall ${report.overall ?? 'n/a'}`, Object.fromEntries(Object.entries(fb.dimensions ?? {}).map(([k, d]) => [k, `${d.score ?? '-'} ${d.status}`])));
     try {
       const rubric = scoreRubric({ sessionId: s.id, goal, lang, transcript, body, llm: rl?.scores ?? null, targetRangeS: [GOAL_TARGET_MIN[goal][0] * 60, GOAL_TARGET_MIN[goal][1] * 60] });
-      (report.feedback as Record<string, unknown>).rubric = rubric;
+      fb.rubric = rubric;
       await ev.info('rubric', `total ${rubric.total ?? 'n/a'}`, { version: rubric.rubric_version, partial: rubric.partial, level: rubric.level, llmRuns: rl ? 2 - rl.errors.length : 0, llmErrors: rl?.errors.slice(0, 2) });
     } catch (e) {
       await ev.warn('rubric', 'scoring failed', { message: String(e).slice(0, 200) });
@@ -144,12 +152,12 @@ export async function runAnalysis(sessionId: string, opts: { runId?: string; att
   const { error: saveErr } = await db.from('analysis_results').update({
     status: 'completed', overall_score: report.overall, criteria_scores: report.criteria as Json, feedback: report.feedback as Json,
     speech_metrics: (report.speechMetrics ?? null) as Json, body_metrics: (report.bodyMetrics ?? null) as Json, transcript: (report.transcript ?? null) as Json,
-    stt_model: sttModel, llm_model: llmModel, prompt_version: PROMPT_VERSION, input_tokens: usage.input, output_tokens: usage.output,
+    stt_model: sttModel, llm_model: llmModel, prompt_version: promptVersion, input_tokens: usage.input, output_tokens: usage.output,
     cost_usd: Math.round(cost * 1e6) / 1e6, finished_at: finished,
   }).eq('session_id', s.id);
   if (saveErr) throw new PipelineError('SAVE_FAILED', true, saveErr.message);
   await db.from('practice_sessions').update({ status: 'completed', completed_at: finished, credit_reserved: false }).eq('id', s.id).eq('status', 'processing');
-  if (s.lesson_id) await updateLessonProgress(db, s.user_id, s.lesson_id, report.overall, lesson?.pass_score ?? 60);
+  if (s.lesson_id && report.overall != null) await updateLessonProgress(db, s.user_id, s.lesson_id, report.overall, lesson?.pass_score ?? 60);
   await cleanupTemp(db, s.user_id, s.id).catch(() => undefined);
   await ev.info('done', `overall ${report.overall}`, { costUsd: cost, inputTokens: usage.input, outputTokens: usage.output });
   return { status: 'completed', overall: report.overall };
